@@ -1,0 +1,127 @@
+== Grants and DEFINER
+  ok   after install: SELECT works on all 13 tables
+  ok   after install: INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after install: INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after install: structure and trigger changes denied (49 statements)
+  ok   after install: app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after install: rights test left no trace (all its data rolled back)
+  ok   the 4 triggers exist with DEFINER rencille_rt_maint
+  ok   app account can create an item; the trigger (running as its DEFINER) reserved CP-00001
+  ok   typed lower-case code saved as PW-00100
+== Backups
+  codes reserved now: CP-00001, CP-00002, CP-00003, CP-00004, CP-00005, CP-00006, PC-00001, PW-00100, X-100
+  items now: CP-00001, CP-00002, CP-00004, PC-00001, PW-00100
+== Scenario 1: restore B0, taken before 5 of the codes existed (3 of them deleted since)
+  ok   items are back to the backup: CP-00001, CP-00002, PW-00100
+  ok   6 codes the backup never knew were merged back
+  ok   merged codes keep their original item name
+  ok   after restore of B0: all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after restore of B0: every code ever reserved is still reserved (9 codes)
+  ok   after restore of B0: none of them can be used for a new item (also tried in lower case)
+  ok   after restore of B0: SELECT works on all 13 tables
+  ok   after restore of B0: INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after restore of B0: INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after restore of B0: structure and trigger changes denied (49 statements)
+  ok   after restore of B0: app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after restore of B0: rights test left no trace (all its data rolled back)
+  ok   auto code after restore skips every reserved code: got CP-00007 (counter in the backup still said 3)
+== Scenario 2: restore B1 (newer backup) on top
+  ok   items as in B1
+  ok   CP-00007, reserved after B1 was made, stays reserved
+  ok   after restore of B1: all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after restore of B1: every code ever reserved is still reserved (10 codes)
+  ok   after restore of B1: none of them can be used for a new item (also tried in lower case)
+  ok   after restore of B1: SELECT works on all 13 tables
+  ok   after restore of B1: INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after restore of B1: INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after restore of B1: structure and trigger changes denied (49 statements)
+  ok   after restore of B1: app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after restore of B1: rights test left no trace (all its data rolled back)
+== Scenario 3: restore B0 again (oldest) - repeated restores never release codes
+  ok   after second restore of B0: all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after second restore of B0: every code ever reserved is still reserved (10 codes)
+  ok   after second restore of B0: none of them can be used for a new item (also tried in lower case)
+  ok   after second restore of B0: SELECT works on all 13 tables
+  ok   after second restore of B0: INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after second restore of B0: INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after second restore of B0: structure and trigger changes denied (49 statements)
+  ok   after second restore of B0: app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after second restore of B0: rights test left no trace (all its data rolled back)
+== Scenario 4: failures midway - the database must end exactly as before the restore
+  ok   damaged row in the middle of the data (passes the checks, fails in the database): reported as failed, safety backup put back
+  ok   damaged row in the middle of the data (passes the checks, fails in the database): every table, row and trigger identical to before the restore
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): every code ever reserved is still reserved (11 codes)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): none of them can be used for a new item (also tried in lower case)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): SELECT works on all 13 tables
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): structure and trigger changes denied (49 statements)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after failed restore (damaged row in the middle of the data (passes the checks, fails in the database)): rights test left no trace (all its data rolled back)
+  ok   second statement smuggled into an INSERT line (valid checksum): reported as failed, safety backup put back
+  ok   second statement smuggled into an INSERT line (valid checksum): every table, row and trigger identical to before the restore
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): every code ever reserved is still reserved (11 codes)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): none of them can be used for a new item (also tried in lower case)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): SELECT works on all 13 tables
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): structure and trigger changes denied (49 statements)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after failed restore (second statement smuggled into an INSERT line (valid checksum)): rights test left no trace (all its data rolled back)
+  ok   failure after half the statements (tables already dropped): reported as failed, safety backup put back
+  ok   failure after half the statements (tables already dropped): every table, row and trigger identical to before the restore
+  ok   after failed restore (failure after half the statements (tables already dropped)): all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after failed restore (failure after half the statements (tables already dropped)): every code ever reserved is still reserved (11 codes)
+  ok   after failed restore (failure after half the statements (tables already dropped)): none of them can be used for a new item (also tried in lower case)
+  ok   after failed restore (failure after half the statements (tables already dropped)): SELECT works on all 13 tables
+  ok   after failed restore (failure after half the statements (tables already dropped)): INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after failed restore (failure after half the statements (tables already dropped)): INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after failed restore (failure after half the statements (tables already dropped)): structure and trigger changes denied (49 statements)
+  ok   after failed restore (failure after half the statements (tables already dropped)): app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after failed restore (failure after half the statements (tables already dropped)): rights test left no trace (all its data rolled back)
+  ok   failure after the data loaded, before the triggers were re-created: reported as failed, safety backup put back
+  ok   failure after the data loaded, before the triggers were re-created: every table, row and trigger identical to before the restore
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): every code ever reserved is still reserved (11 codes)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): none of them can be used for a new item (also tried in lower case)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): SELECT works on all 13 tables
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): structure and trigger changes denied (49 statements)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after failed restore (failure after the data loaded, before the triggers were re-created): rights test left no trace (all its data rolled back)
+  ok   failure while merging codes back (after 3 of them): reported as failed, safety backup put back
+  ok   failure while merging codes back (after 3 of them): every table, row and trigger identical to before the restore
+  ok   after failed restore (failure while merging codes back (after 3 of them)): all 4 triggers present, DEFINER rencille_rt_maint
+  ok   after failed restore (failure while merging codes back (after 3 of them)): every code ever reserved is still reserved (11 codes)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): none of them can be used for a new item (also tried in lower case)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): SELECT works on all 13 tables
+  ok   after failed restore (failure while merging codes back (after 3 of them)): INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): structure and trigger changes denied (49 statements)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   after failed restore (failure while merging codes back (after 3 of them)): rights test left no trace (all its data rolled back)
+== Scenario 5: bad files are refused before anything is touched
+  ok   truncated file: refused (backup is incomplete (no end marker)), nothing changed
+  ok   edited file (checksum): refused (backup is damaged or was edited (checksum)), nothing changed
+  ok   newer version: refused (backup is from a newer version), nothing changed
+  ok   file that drops a trigger (valid checksum): refused (statement not allowed: DROP TRIGGER IF EXISTS `trg_item_codes_n), nothing changed
+  ok   file with USE another database: refused (statement not allowed: USE `unrelated_guard_fixture`;), nothing changed
+  ok   file with CREATE DATABASE (valid checksum): refused (statement not allowed: CREATE DATABASE `evil`;), nothing changed
+  ok   not a backup: refused (not a Rencille backup), nothing changed
+== Final state
+  ok   end of tests: all 4 triggers present, DEFINER rencille_rt_maint
+  ok   end of tests: every code ever reserved is still reserved (11 codes)
+  ok   end of tests: none of them can be used for a new item (also tried in lower case)
+  ok   end of tests: SELECT works on all 13 tables
+  ok   end of tests: INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok   end of tests: INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok   end of tests: structure and trigger changes denied (49 statements)
+  ok   end of tests: app grants still exactly the allowlist (table rights survived DROP/CREATE)
+  ok   end of tests: rights test left no trace (all its data rolled back)
+  codes reserved: CP-00001, CP-00002, CP-00003, CP-00004, CP-00005, CP-00006, CP-00007, CP-00008, PC-00001, PW-00100, X-100
+  items: CP-00001, CP-00002, CP-00008, PW-00100
+PASSED 113  FAILED 0
+cleaned up: 0 of its accounts, 0 of its databases left

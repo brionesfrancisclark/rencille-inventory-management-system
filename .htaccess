@@ -1,0 +1,31 @@
+# RENCILLE Inventory - web server rules (Apache 2.4 / XAMPP).
+
+# D7: the system is used on this computer only; other devices are refused.
+Require local
+
+# Never list folder contents.
+Options -Indexes
+
+# Never serve hidden files, SQL, scripts, documents, logs, test output or archives, wherever they are.
+<FilesMatch "(^\.|\.(sql|md|bat|cmd|sh|ps1|log|ini|txt|out|bak|dist|zip|gz)$)">
+    Require all denied
+</FilesMatch>
+
+# Nor anything inside a hidden folder (for example .git), which the rule above does not cover: it sees file names only.
+<If "%{REQUEST_URI} =~ m#/\.#">
+    Require all denied
+</If>
+
+# Pages start at index.php (the dashboard, or the login / first-run setup page).
+DirectoryIndex index.php
+
+# Static files (stylesheets, scripts, fonts, images): browsers must not guess another type, and nothing of
+# this system may be shown inside another site's frame. PHP pages send their own, fuller security headers
+# (app/Core/Web.php), so they are not repeated here.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(css|js|svg|woff2?|ico|png)$">
+        Header set X-Content-Type-Options "nosniff"
+        Header set X-Frame-Options "DENY"
+        Header set Referrer-Policy "same-origin"
+    </FilesMatch>
+</IfModule>

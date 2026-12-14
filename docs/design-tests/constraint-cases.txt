@@ -1,0 +1,99 @@
+OK|INSERT INTO users (username, full_name, password_hash) VALUES ('admin', 'Owner', 'x')
+FAIL second admin|INSERT INTO users (username, full_name, password_hash) VALUES ('admin2', 'Other', 'x')
+FAIL singleton 2|INSERT INTO users (singleton, username, full_name, password_hash) VALUES (2, 'admin3', 'Other', 'x')
+FAIL dup category code (case)|INSERT INTO categories (name, code, detail_type) VALUES ('Tablets', 'cp', 'phone_compatibility')
+OK|INSERT INTO categories (name, code, detail_type) VALUES ('Tablet Parts', 'TB', 'phone_compatibility')
+FAIL dup subcategory same category|INSERT INTO subcategories (category_id, name) VALUES (1, 'battery')
+OK|INSERT INTO subcategories (category_id, name) VALUES ((SELECT id FROM categories WHERE code = 'TB'), 'Battery')
+FAIL delete category with subcategories|DELETE FROM categories WHERE code = 'TB'
+OK|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price, quantity) VALUES ('CP-00001', 'iPhone 11 LCD (Incell)', 'iphone11lcdincell', REPEAT('a',64), 1, 1200, 1800, 3)
+FAIL dup item code (case)|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('cp-00001', 'Other', 'other', REPEAT('b',64), 1, 1, 1)
+FAIL exact duplicate identity|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00002', 'iPhone 11 LCD (Incell)', 'iphone11lcdincell', REPEAT('a',64), 1, 1, 1)
+OK same name other identity|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, brand, capital_price, retail_price) VALUES ('CP-00003', 'iPhone 11 LCD (Incell)', 'iphone11lcdincell', REPEAT('c',64), 1, 'GX', 1100, 1700)
+FAIL negative quantity|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price, quantity) VALUES ('CP-00004', 'X', 'x', REPEAT('d',64), 1, 1, 1, -1)
+FAIL negative capital|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00005', 'X', 'x', REPEAT('e',64), 1, -1, 1)
+FAIL blank name|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00006', '   ', 'x', REPEAT('f',64), 1, 1, 1)
+FAIL short hash|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00007', 'X', 'x', 'abc', 1, 1, 1)
+FAIL unknown subcategory|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00008', 'X', 'x', REPEAT('g',64), 999, 1, 1)
+FAIL archive with stock|UPDATE inventory_items SET is_archived = 1, archived_at = NOW() WHERE item_code = 'CP-00001'
+FAIL archive without date|UPDATE inventory_items SET is_archived = 1 WHERE item_code = 'CP-00003'
+OK archive empty item|UPDATE inventory_items SET is_archived = 1, archived_at = NOW() WHERE item_code = 'CP-00003'
+FAIL stock into archived item|UPDATE inventory_items SET quantity = 2 WHERE item_code = 'CP-00003'
+FAIL quantity below zero|UPDATE inventory_items SET quantity = quantity - 5 WHERE item_code = 'CP-00001'
+FAIL delete subcategory with items|DELETE FROM subcategories WHERE id = 1
+OK|INSERT INTO phone_brands (name) VALUES ('Apple')
+FAIL dup brand (case)|INSERT INTO phone_brands (name) VALUES ('apple')
+OK|INSERT INTO phone_models (brand_id, name, other_names) VALUES (1, 'iPhone 11', 'A2221, A2111')
+OK|INSERT INTO phone_models (brand_id, name) VALUES (1, 'iPhone 11 Pro')
+FAIL dup model same brand|INSERT INTO phone_models (brand_id, name) VALUES (1, 'IPHONE 11')
+OK|INSERT INTO item_compatibility (item_id, phone_model_id) VALUES (1, 1)
+OK|INSERT INTO item_compatibility (item_id, phone_model_id) VALUES (1, 2)
+OK|INSERT INTO item_compatibility (item_id, phone_model_id) VALUES ((SELECT id FROM inventory_items WHERE item_code = 'CP-00003'), 1)
+FAIL dup compatibility|INSERT INTO item_compatibility (item_id, phone_model_id) VALUES (1, 1)
+FAIL compat unknown model|INSERT INTO item_compatibility (item_id, phone_model_id) VALUES (1, 99)
+FAIL delete model with links|DELETE FROM phone_models WHERE id = 1
+FAIL delete brand with models|DELETE FROM phone_brands WHERE id = 1
+OK opening|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'opening', 'initial_stock', 3, 0, 3, 1200, '2026-12-10', 1)
+FAIL opening not from zero|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'opening', 'initial_stock', 3, 3, 6, 1200, '2026-12-10', 1)
+OK stock in|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, form_token, user_id) VALUES (1, 'stock_in', 'purchase', 5, 3, 8, 1250, '2026-12-10', REPEAT('1',32), 1)
+FAIL same form token twice|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, form_token, user_id) VALUES (1, 'stock_in', 'purchase', 5, 8, 13, 1250, '2026-12-10', REPEAT('1',32), 1)
+FAIL stock in negative|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_in', 'purchase', -1, 8, 7, 1250, '2026-12-10', 1)
+FAIL stock out positive|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_out', 'defective', 1, 8, 9, 1250, '2026-12-10', 1)
+FAIL zero change|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, notes, movement_date, user_id) VALUES (1, 'adjustment', 'correction', 0, 8, 8, 1250, 'x', '2026-12-10', 1)
+FAIL before+change<>after|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_in', 'purchase', 5, 8, 12, 1250, '2026-12-10', 1)
+FAIL ledger below zero|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_out', 'defective', -9, 8, 0, 1250, '2026-12-10', 1)
+FAIL reason of other type|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_in', 'sold', 1, 8, 9, 1250, '2026-12-10', 1)
+FAIL sold without price charged|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'stock_out', 'sold', -1, 8, 7, 1231.25, '2026-12-10', 1)
+FAIL defective with price charged|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, unit_price, movement_date, user_id) VALUES (1, 'stock_out', 'defective', -1, 8, 7, 1231.25, 100, '2026-12-10', 1)
+OK used in repair|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, unit_price, reference, movement_date, user_id) VALUES (1, 'stock_out', 'used_in_repair', -1, 8, 7, 1231.25, 1800, 'JO-0045', '2026-12-10', 1)
+FAIL adjustment without notes|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (1, 'adjustment', 'physical_count', -1, 7, 6, 1231.25, '2026-12-10', 1)
+FAIL other without notes|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, notes, movement_date, user_id) VALUES (1, 'stock_in', 'other', 1, 7, 8, 1231.25, '  ', '2026-12-10', 1)
+OK adjustment|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, notes, movement_date, user_id) VALUES (1, 'adjustment', 'physical_count', -1, 7, 6, 1231.25, 'Shelf count', '2026-12-10', 1)
+FAIL movement for unknown item|INSERT INTO stock_movements (item_id, movement_type, reason, quantity_change, quantity_before, quantity_after, unit_cost, movement_date, user_id) VALUES (99, 'stock_in', 'purchase', 1, 0, 1, 1, '2026-12-10', 1)
+OK initial price|INSERT INTO price_history (item_id, new_capital_price, new_retail_price, source, user_id) VALUES (1, 1200, 1800, 'initial', 1)
+FAIL initial with old prices|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, user_id) VALUES (1, 1, 1200, 1, 1800, 'initial', 1)
+OK weighted average|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, stock_movement_id, user_id) VALUES (1, 1200, 1231.25, 1800, 1800, 'stock_in', (SELECT id FROM stock_movements WHERE form_token = REPEAT('1',32)), 1)
+FAIL stock_in without movement|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, user_id) VALUES (1, 1200, 1231.25, 1800, 1800, 'stock_in', 1)
+FAIL stock_in changes retail|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, stock_movement_id, user_id) VALUES (1, 1200, 1231.25, 1800, 1900, 'stock_in', (SELECT id FROM stock_movements WHERE form_token = REPEAT('1',32)), 1)
+FAIL manual no change|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, user_id) VALUES (1, 1231.25, 1231.25, 1800, 1800, 'manual', 1)
+FAIL manual with movement|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, stock_movement_id, user_id) VALUES (1, 1231.25, 1231.25, 1800, 1900, 'manual', (SELECT id FROM stock_movements WHERE form_token = REPEAT('1',32)), 1)
+OK manual|INSERT INTO price_history (item_id, old_capital_price, new_capital_price, old_retail_price, new_retail_price, source, user_id) VALUES (1, 1231.25, 1231.25, 1800, 1900, 'manual', 1)
+FAIL delete item with movements|DELETE FROM inventory_items WHERE id = 1
+FAIL delete movement used by price row|DELETE FROM stock_movements WHERE form_token = REPEAT('1',32)
+FAIL delete user with history|DELETE FROM users WHERE id = 1
+OK delete item without movements (D4 cascade)|DELETE FROM inventory_items WHERE item_code = 'CP-00003'
+CHECK compat cascaded|SELECT COUNT(*) FROM item_compatibility|2
+CHECK ledger sum equals 6|SELECT SUM(quantity_change) FROM stock_movements WHERE item_id = 1|6
+CHECK registry keeps deleted code, failed inserts reserved nothing|SELECT GROUP_CONCAT(code ORDER BY code) FROM item_codes|CP-00001,CP-00003
+CHECK registry remembers first name|SELECT first_item_name FROM item_codes WHERE code = 'CP-00003'|iPhone 11 LCD (Incell)
+FAIL reuse code of deleted item|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00003', 'Samsung A12 Battery', 'samsunga12battery', REPEAT('h',64), 2, 300, 550)
+FAIL reuse in lower case|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('cp-00003', 'Samsung A12 Battery', 'samsunga12battery', REPEAT('h',64), 2, 300, 550)
+FAIL reuse with full-width look-alike digit|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-0000３', 'Samsung A12 Battery', 'samsunga12battery', REPEAT('h',64), 2, 300, 550)
+FAIL reuse with trailing space|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00003 ', 'Samsung A12 Battery', 'samsunga12battery', REPEAT('h',64), 2, 300, 550)
+OK code from a failed insert was not burned|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00002', 'Samsung A12 Battery', 'samsunga12battery', REPEAT('h',64), 2, 300, 550)
+FAIL change an item's code|UPDATE inventory_items SET item_code = 'CP-00099' WHERE item_code = 'CP-00001'
+FAIL move an item onto a retired code|UPDATE inventory_items SET item_code = 'CP-00003' WHERE item_code = 'CP-00001'
+OK editing other fields still works|UPDATE inventory_items SET name = 'iPhone 11 LCD (Incell) v2', identity_hash = REPEAT('i',64) WHERE item_code = 'CP-00001'
+FAIL delete a reserved code|DELETE FROM item_codes WHERE code = 'CP-00003'
+FAIL delete all reserved codes|DELETE FROM item_codes
+FAIL rename a reserved code|UPDATE item_codes SET code = 'CP-00777' WHERE code = 'CP-00003'
+FAIL edit a reservation's details|UPDATE item_codes SET first_item_name = 'x' WHERE code = 'CP-00003'
+FAIL truncate the registry|TRUNCATE TABLE item_codes
+FAIL lower-case code in registry|INSERT INTO item_codes (code, first_item_name) VALUES ('pw-00001', 'x')
+@app FAIL reuse code of deleted item|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00003', 'Oppo A5s LCD', 'oppoa5slcd', REPEAT('j',64), 1, 500, 900)
+@app OK new code works for the app account|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00010', 'Oppo A5s LCD', 'oppoa5slcd', REPEAT('j',64), 1, 500, 900)
+@app OK D4 delete of an item without history|DELETE FROM inventory_items WHERE item_code = 'CP-00010'
+@app FAIL reuse the code just deleted|INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, capital_price, retail_price) VALUES ('CP-00010', 'Oppo A5s LCD', 'oppoa5slcd', REPEAT('j',64), 1, 500, 900)
+@app FAIL delete a reserved code|DELETE FROM item_codes WHERE code = 'CP-00010'
+@app FAIL update a reserved code|UPDATE item_codes SET code = 'CP-00011' WHERE code = 'CP-00010'
+@app FAIL insert into item_codes directly|INSERT INTO item_codes (code, first_item_name) VALUES ('CP-00500', 'x')
+@app FAIL reserve a code ahead directly|INSERT INTO item_codes (code, first_item_name, reserved_at) VALUES ('PW-00001', 'x', NOW())
+@app FAIL update item_codes directly|UPDATE item_codes SET first_item_name = 'x'
+@app FAIL write schema_migrations|INSERT INTO schema_migrations (version) VALUES ('9999')
+@app OK app can read the registry|SELECT COUNT(*) FROM item_codes
+@app FAIL drop the protecting trigger|DROP TRIGGER trg_item_codes_no_delete
+@app FAIL drop the registry table|DROP TABLE item_codes
+@app FAIL truncate the registry|TRUNCATE TABLE item_codes
+@app FAIL remove the foreign key|ALTER TABLE inventory_items DROP FOREIGN KEY fk_items_code
+CHECK final registry|SELECT GROUP_CONCAT(code ORDER BY code) FROM item_codes|CP-00001,CP-00002,CP-00003,CP-00010
+CHECK every item code is registered|SELECT COUNT(*) FROM inventory_items i LEFT JOIN item_codes c ON c.code = i.item_code WHERE c.code IS NULL|0

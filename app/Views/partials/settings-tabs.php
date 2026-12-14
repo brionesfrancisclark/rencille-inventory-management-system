@@ -1,0 +1,23 @@
+<?php
+/** The Settings tabs (docs/PLAN.md Section 10). Expects: $tab. */
+$tabs = [
+    'business' => ['Business', 'bi-shop', 'settings/index.php?tab=business'],
+    'inventory' => ['Inventory defaults', 'bi-box-seam', 'settings/index.php?tab=inventory'],
+    'security' => ['Security', 'bi-shield-lock', 'settings/index.php?tab=security'],
+    'backup' => ['Backup reminder', 'bi-database-down', 'settings/index.php?tab=backup'],
+    'check' => ['Check data', 'bi-clipboard-check', 'settings/check.php'],
+    'account' => ['My account', 'bi-person', 'settings/account.php'],
+    'password' => ['Password', 'bi-key', 'settings/password.php'],
+];
+?>
+<nav class="settings-tabs mb-4" aria-label="Settings sections">
+    <ul class="nav nav-pills flex-nowrap">
+        <?php foreach ($tabs as $key => [$label, $icon, $href]): ?>
+            <li class="nav-item">
+                <a class="nav-link<?= $tab === $key ? ' active' : '' ?>" href="<?= e(url($href)) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>>
+                    <i class="bi <?= e($icon) ?>" aria-hidden="true"></i> <?= e($label) ?>
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</nav>

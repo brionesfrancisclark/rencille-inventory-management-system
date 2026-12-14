@@ -1,0 +1,91 @@
+allowlist (fail-closed):
+  ok    app grants are exactly the allowlist: 11 tables SELECT/INSERT/UPDATE/DELETE, item_codes + schema_migrations SELECT only
+  ok    no grant of any kind on zz_unlisted_test (not on the allowlist)
+  ok    no database-wide rights and no global rights (USAGE only)
+  ok    installer check reports zz_unlisted_test as a table without app rights
+  ok    app: SELECT * FROM zz_unlisted_test -> denied (1142)
+  ok    app: INSERT INTO zz_unlisted_test VALUES (2, 'x') -> denied (1142)
+  ok    app: UPDATE zz_unlisted_test SET note = 'x' -> denied (1142)
+  ok    app: DELETE FROM zz_unlisted_test -> denied (1142)
+  ok    app: DROP TABLE zz_unlisted_test -> denied (1142)
+  ok    app: ALTER TABLE zz_unlisted_test COMMENT = "x" -> denied (1142)
+  ok    app cannot even see that zz_unlisted_test exists
+
+loaded: tables=13 checks=36 fks=11 triggers=4 categories=4 subcategories=37 settings=7 migrations=0001 brands=0 models=0 codes=0
+  refused: second admin                                   <- duplicate '1' (uq_users_singleton)
+  refused: singleton 2                                    <- ck_users_singleton
+  refused: dup category code (case)                       <- duplicate 'cp' (uq_categories_code)
+  refused: dup subcategory same category                  <- duplicate '1-battery' (uq_subcategories_name)
+  refused: delete category with subcategories             <- fk_subcategories_category
+  refused: dup item code (case)                           <- ck_item_codes_format
+  refused: exact duplicate identity                       <- duplicate 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' (uq_items_identity)
+  refused: negative quantity                              <- out of range
+  refused: negative capital                               <- ck_items_capital
+  refused: blank name                                     <- ck_items_name
+  refused: short hash                                     <- ck_items_hash
+  refused: unknown subcategory                            <- fk_items_subcategory
+  refused: archive with stock                             <- ck_items_archived_empty
+  refused: archive without date                           <- ck_items_archived_at
+  refused: stock into archived item                       <- ck_items_archived_empty
+  refused: quantity below zero                            <- out of range
+  refused: delete subcategory with items                  <- fk_items_subcategory
+  refused: dup brand (case)                               <- duplicate 'apple' (uq_phone_brands_name)
+  refused: dup model same brand                           <- duplicate '1-IPHONE 11' (uq_phone_models_name)
+  refused: dup compatibility                              <- duplicate '1-1' (PRIMARY)
+  refused: compat unknown model                           <- fk_compat_model
+  refused: delete model with links                        <- fk_compat_model
+  refused: delete brand with models                       <- fk_phone_models_brand
+  refused: opening not from zero                          <- ck_movements_opening_before
+  refused: same form token twice                          <- duplicate '11111111111111111111111111111111' (uq_movements_token)
+  refused: stock in negative                              <- ck_movements_direction
+  refused: stock out positive                             <- ck_movements_direction
+  refused: zero change                                    <- ck_movements_nonzero
+  refused: before+change<>after                           <- ck_movements_balance
+  refused: ledger below zero                              <- ck_movements_balance
+  refused: reason of other type                           <- ck_movements_reason
+  refused: sold without price charged                     <- ck_movements_price_needed
+  refused: defective with price charged                   <- ck_movements_price_needed
+  refused: adjustment without notes                       <- ck_movements_notes_needed
+  refused: other without notes                            <- ck_movements_notes_needed
+  refused: movement for unknown item                      <- fk_movements_item
+  refused: initial with old prices                        <- ck_prices_shape
+  refused: stock_in without movement                      <- ck_prices_movement
+  refused: stock_in changes retail                        <- ck_prices_stock_in_capital_only
+  refused: manual no change                               <- ck_prices_shape
+  refused: manual with movement                           <- ck_prices_movement
+  refused: delete item with movements                     <- fk_movements_item
+  refused: delete movement used by price row              <- fk_prices_movement
+  refused: delete user with history                       <- fk_movements_user
+  refused: reuse code of deleted item                     <- duplicate 'CP-00003' (PRIMARY)
+  refused: reuse in lower case                            <- ck_item_codes_format
+  refused: reuse with full-width look-alike digit         <- ck_item_codes_format
+  refused: reuse with trailing space                      <- ck_item_codes_format
+  refused: change an item's code                          <- trigger: Item codes are permanent and cannot be changed.
+  refused: move an item onto a retired code               <- trigger: Item codes are permanent and cannot be changed.
+  refused: delete a reserved code                         <- trigger: Reserved item codes are permanent and cannot be deleted.
+  refused: delete all reserved codes                      <- trigger: Reserved item codes are permanent and cannot be deleted.
+  refused: rename a reserved code                         <- trigger: Reserved item codes cannot be changed.
+  refused: edit a reservation's details                   <- trigger: Reserved item codes cannot be changed.
+  refused: truncate the registry                          <- fk_items_code
+  refused: lower-case code in registry                    <- ck_item_codes_format
+  refused: reuse code of deleted item                     <- duplicate 'CP-00003' (PRIMARY) (as app account)
+  refused: reuse the code just deleted                    <- duplicate 'CP-00010' (PRIMARY) (as app account)
+  refused: delete a reserved code                         <- DELETE command denied (as app account)
+  refused: update a reserved code                         <- UPDATE command denied (as app account)
+  refused: insert into item_codes directly                <- INSERT command denied (as app account)
+  refused: reserve a code ahead directly                  <- INSERT command denied (as app account)
+  refused: update item_codes directly                     <- UPDATE command denied (as app account)
+  refused: write schema_migrations                        <- INSERT command denied (as app account)
+  refused: drop the protecting trigger                    <- TRIGGER command denied (as app account)
+  refused: drop the registry table                        <- DROP command denied (as app account)
+  refused: truncate the registry                          <- DROP command denied (as app account)
+  refused: remove the foreign key                         <- ALTER command denied (as app account)
+
+app account rights after all cases (data operations rolled back):
+  ok    SELECT works on all 13 tables
+  ok    INSERT, UPDATE and DELETE work on the 11 writable tables (33 operations, rolled back)
+  ok    INSERT, UPDATE and DELETE denied on item_codes and schema_migrations (6 operations)
+  ok    structure and trigger changes denied (49 statements)
+  ok    grants still exactly the allowlist
+PASSED 115  FAILED 0
+dropped rencille_ddlcheck2, rencille_ddlchk_app and rencille_ddlchk_maint

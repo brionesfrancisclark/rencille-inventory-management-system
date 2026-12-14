@@ -1,0 +1,23 @@
+# Real configuration with database passwords (app/config.example.php is the template).
+/app/config.php
+
+# Data made on this computer: backups, logs, sessions, test-database passwords.
+/storage/backups/*
+/storage/logs/*
+/storage/sessions/*
+/storage/test-db/*
+!/storage/*/.htaccess
+!/storage/*/.gitkeep
+
+# Output of test runs.
+/tests/results/
+
+# Never in the repository, wherever it is: backups and database dumps, logs, keys, local settings, packages.
+rencille-backup-*.sql
+rencille-safety-*.sql
+rencille-uploaded-*.sql
+*.log
+*.key
+*.zip
+.env
+server-before.json

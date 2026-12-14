@@ -1,0 +1,22 @@
+== gate logic of run-db-tests.sh
+  ok    control: all suites pass, nothing changed, nothing left -> exit 0, GATE: PASS
+  ok    suite 1 fails -> exit 1, GATE: FAIL
+  ok    suite 2 fails -> exit 1, GATE: FAIL
+  ok    suite 3 fails -> exit 1, GATE: FAIL
+== the guarded database (default unrelated_guard_fixture, absent on this server; a stand-in for the other cases)
+  ok    unrelated_guard_fixture absent before -> still absent after -> exit 0, GATE: PASS
+  ok    stand-in absent before -> still absent after -> exit 0, GATE: PASS
+  ok    stand-in absent before, created during the run -> exit 1, GATE: FAIL
+  ok    stand-in present before -> unchanged after -> exit 0, GATE: PASS
+  ok    stand-in present before, modified during the run -> exit 1, GATE: FAIL
+  ok    stand-in present before, dropped during the run -> exit 1, GATE: FAIL
+  ok    guarded database reads differently before/after -> exit 1, GATE: FAIL
+== leftovers
+  ok    a temporary test database is left over -> exit 1, GATE: FAIL
+  ok    a temporary test account is left over -> exit 1, GATE: FAIL
+  ok    control again after removing the leftovers -> exit 0, GATE: PASS
+== the real suites refuse a name that already exists, deleting nothing
+  ok    ddl-check.php with an existing database rencille_ddlcheck2 (with data) -> exit 3, nothing deleted
+  ok    restore-proto.php with an existing account rencille_rt_app -> exit 3, nothing deleted
+  ok    restore-proto.php created nothing
+  ok    mutations.php with an existing mut/ folder -> exit 3, its content untouched
