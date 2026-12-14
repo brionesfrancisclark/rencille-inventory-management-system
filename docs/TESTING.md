@@ -112,6 +112,35 @@ Run once on the final code, one after another, after the Phase 10 gate. The fing
 - **Phase 3 gate:** **PASS** (`tests/results/phase3-regression-after-phase10.out`, run `20261214-122630-0ff725`): U 97, W 160, K 84.
 - **Phase 2 gate:** **PASS** (`tests/results/gate-phase2-regression-after-phase10.out`, run `20261214-122719-1aa9a4`): R 158, A 171, B 115, C 113, D 38 (33 of 33 mutations caught), E 28.
 
+### Repository cleanup before GitHub (2026-12-14)
+
+Asked for by the owner after checking the Phase 10 packages. **No application file was changed:** the deployment ZIP built from the cleaned project is byte for byte the one delivered (SHA-256 `e78a294b12902b5c…`).
+
+- **No fixed passwords in the tests.** `test_password()` in `tests/lib.php` makes each password of a test administrator at random (`random_bytes`) when a suite first needs it. It stays in that suite's memory and is never written to a file. Passwords that must be refused for their length are plain repeated letters or digits.
+- **The guard by name** now uses a neutral name, `unrelated_guard_fixture`, in all nine gates, the gate self-test and the design gate. Its rules are the same: present must be unchanged, absent must stay absent. The comparison of the **whole server** (every other database, every account, the privilege tables) was not changed, so every real database is still protected, whatever its name.
+- **Documents:** references to an unrelated project removed; the outdated status lines of `docs/DATABASE.md` and `docs/PHASE5_CORRECTIONS.md` corrected.
+- **Found by the repeated tests:** PHP keeps `config.php` in memory and looks for a changed file at most every 2 seconds. The check of a lost `config.php` (DEP8) sometimes logged in sooner and met the old database password. It now waits 3 seconds. For the shop this means at most 2 seconds of "database not reachable" right after that repair.
+
+| Test | Result |
+|---|---|
+| Design gate with the new guard name (`docs/design-tests/run-db-tests.sh`) | **PASS:** 115 and 113 checks, 6 of 6 deliberate faults caught |
+| Its negative tests (`gate-negative.sh`): guard database created, changed or dropped, leftovers, name collisions | **18 of 18** |
+| Self-test of the gate (`tests/gate-selftest.sh`): the same cases, an unrelated database changed, a complete real run with decoys | **19 of 19** |
+
+All nine gates were run again on the cleaned code, one after another (fingerprint `902336ea5bd139b4…` before and after). The Phase 2 gate is the complete real run inside the self-test; no code file changed between it and the others, so it was not run twice:
+
+| Gate | Run | Result |
+|---|---|---|
+| Phase 10 | `20261214-150411-3fc619` | **PASS:** SEC 42, SWEEP 816, DEP 39 |
+| Phase 9 | `20261214-151229-c53af0` | **PASS:** F 92, G 61, T 58 |
+| Phase 8 | `20261214-151449-ed3a10` | **PASS:** M 67, N 75, O 198 |
+| Phase 7 | `20261214-151553-45c445` | **PASS:** S 173, J 238, Z 200 |
+| Phase 6 | `20261214-151724-19c349` | **PASS:** L 142, H 107, Y 112 |
+| Phase 5 | `20261214-151819-5cf537` | **PASS:** P 160, Q 194, X 224 |
+| Phase 4 | `20261214-151956-8dcaf5` | **PASS:** I 197, V 139, B 191 |
+| Phase 3 | `20261214-152057-a52b8e` | **PASS:** U 97, W 160, K 84 |
+| Phase 2 | `20261214-145055-5fe68b` | **PASS:** R 158, A 171, B 115, C 113, D 38 (33 of 33 mutations caught), E 28 |
+
 ### Accepted limits
 - Anybody who can use the shop's computer can open XAMPP's phpMyAdmin, because XAMPP's `root` account has no password. RENCILLE does not change XAMPP. `docs/INSTALLATION.md` advises a Windows password.
 - The connection is plain `http` on this computer only. No other device can connect, so there is nothing on a network to read.

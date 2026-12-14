@@ -997,6 +997,7 @@ Feedback: green success / red error toasts with close button; errors shown under
   - Documents: `docs/USER-GUIDE.md`, `docs/INSTALLATION.md`; the README is now a short overview that points to them.
   - `tests/make-deployment.php` builds the deployment ZIP from a list of what is allowed. The same sources always give the same ZIP.
   - Tests: `tests/phase10-security.php` (SEC), `tests/phase10-browser.php` (SWEEP), `tests/phase10-deploy.php` (DEP), `tests/run-phase10.sh` (gate).
+  - **Repository cleanup (2026-12-14, owner's request):** no fixed passwords in the tests (random ones per suite), a neutral name for the guarded database, no references to an unrelated project. No application file changed (`docs/TESTING.md`, Phase 10, "Repository cleanup before GitHub").
   - **Left to the owner** (point 8 of Section 15 and two checks that need the shop): installing on the shop PC, creating the administrator, the first real backup, and seeing from a phone that other devices are refused. `docs/INSTALLATION.md` lists the steps.
 
 **Testing practice for every phase:** tests run on a separate test database (`rencille_test`), never on the real one; the real database is backed up before any upgrade.
