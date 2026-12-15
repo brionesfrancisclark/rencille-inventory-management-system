@@ -8,7 +8,7 @@ use App\Core\Validator;
 use PDO;
 
 /**
- * Stock Out from the retail page (catalog/), for the logged-in owner only.
+ * Stock Out from the retail page (catalog/), for the administrator and staff given the permissions (update 0004).
  *
  * There is one stock quantity: inventory_items.quantity. A stock out from the retail page is saved by
  * InventoryService::stockOut, the same transaction as Stock Out in the main inventory (item row locked, quantity checked
@@ -16,7 +16,7 @@ use PDO;
  * reports and the low-stock alerts show it at once. Nothing here keeps a quantity of its own.
  *
  * Kept apart from CatalogService on purpose: CatalogService builds what customers see and never passes on item codes or
- * quantities. The figures here (item code, quantity on hand) are read only for the logged-in owner in staff mode
+ * quantities. The figures here (item code, quantity on hand) are read only in staff mode
  * (staffUser()), and never a capital price or profit: the retail page shows neither, not even to the owner.
  *
  * Staff mode: when the owner is logged in, the retail page shows the stock on hand and a Stock Out button on each item.
@@ -37,7 +37,7 @@ final class RetailStockService
     }
 
     /**
-     * The logged-in owner when the retail page is in staff mode, else null (a customer, or the owner chose Customer view,
+     * The logged-in account (with View Retail Page) when the retail page is in staff mode, else null (a customer, or the owner chose Customer view,
      * or must first choose a new password). In Customer view the login is not even looked at, so browsing the retail page
      * then does not keep the owner's login alive.
      */
@@ -46,8 +46,20 @@ final class RetailStockService
         if (self::customerView() || !is_int($_SESSION['uid'] ?? null)) {
             return null;
         }
-        $user = Auth::user();
-        return $user !== null && !Auth::mustChangePassword() ? $user : null;
+        $user = Auth::user();   // update 0004: staff mode needs View Retail Page (the administrator always has it)
+        return $user !== null && !Auth::mustChangePassword() && Auth::can('retail.view') ? $user : null;
+    }
+
+    /**
+     * What staff mode shows this account (update 0004): 'details' (item code, on hand, status: View Retail Item Details) and
+     * 'stockOut' (the Stock Out button: Perform Retail Stock Out, Perform Stock Out and at least one reason it may record).
+     */
+    public static function staffShows(): array
+    {
+        return [
+            'details' => Auth::can('retail.details'),
+            'stockOut' => Auth::can('retail.stock_out') && Auth::can('stock_out.perform') && \App\Core\StockPage::outReasons(self::REASONS) !== [],
+        ];
     }
 
     /** True while the owner chose Customer view in this login session. */

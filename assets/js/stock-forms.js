@@ -178,13 +178,15 @@
         var max = num('data-qty-max');
         var qIn = field('quantity');
         var cost = field('cost');
+        // Update 0004: without View Capital Cost the page has no data-capital (and no data-retail): only the quantity follows.
+        var capKnown = !isNaN(capital);
         var update = function () {
             var n = parseQty(qIn.value);
             var c = parseMoney(cost.value);
             if (n !== null && (n < 1 || qty + n > max)) { n = null; }
             var ok = n !== null && c !== null;
             var avg = null;
-            if (ok) {
+            if (ok && capKnown) {
                 if (qty === 0) {
                     avg = BigInt(c);
                 } else {
@@ -198,20 +200,20 @@
             set('capital-after', avg === null ? '—' : peso(avg));
             var d = avg === null ? null : avg - BigInt(capital);
             set('capital-diff', d === null ? '' : (d === BigInt(0) ? 'unchanged' : (d > BigInt(0) ? '+' : '') + peso(d)));
-            var profit = avg === null ? null : BigInt(retail) - avg;
+            var profit = avg === null || isNaN(retail) ? null : BigInt(retail) - avg;
             set('profit-after', profit === null ? '—' : peso(profit));
             var cell = form.querySelector('[data-out-cell="profit-after"]');
             if (cell) { cell.classList.toggle('money-negative', profit !== null && isNeg(profit)); }
-            set('formula-text', !ok ? '' : (qty === 0
+            set('formula-text', !ok || avg === null ? '' : (qty === 0
                 ? 'Nothing on hand, so the capital price becomes this batch\'s cost.'
                 : '(' + count(qty) + ' × ' + peso(capital) + ' + ' + count(n) + ' × ' + peso(c) + ') ÷ ' + count(qty + n) + ' = ' + peso(avg)));
-            show('formula', ok);
+            show('formula', ok && avg !== null);
             show('same-cost', d !== null && d === BigInt(0));
             show('price-row', d !== null && d !== BigInt(0));
             show('loss', profit !== null && isNeg(profit));
             show('invalid', !ok);
         };
-        if (qIn && cost && !isNaN(capital) && !isNaN(retail) && !isNaN(max)) {
+        if (qIn && cost && !isNaN(max)) {
             qIn.addEventListener('input', update);
             cost.addEventListener('input', update);
             update();
@@ -237,7 +239,7 @@
             set('qty-diff', after === null ? '' : MINUS + count(n));
             show('too-many', tooMany);
             var p = parseMoney(price.value);
-            var sale = HAS_BIGINT && after !== null && isPriced && p !== null;
+            var sale = HAS_BIGINT && after !== null && isPriced && p !== null && !isNaN(capitalOut);   // no data-capital: no sale figures (0004)
             if (sale) {
                 var profit = (BigInt(p) - BigInt(capitalOut)) * BigInt(n);
                 set('sales', peso(BigInt(p) * BigInt(n)));
@@ -256,7 +258,7 @@
             show('alert', a !== null);
             show('invalid', after === null && !tooMany);
         };
-        if (qOut && reason && price && !isNaN(capitalOut)) {
+        if (qOut && reason && price) {
             qOut.addEventListener('input', updateOut);
             reason.addEventListener('change', updateOut);
             price.addEventListener('input', updateOut);

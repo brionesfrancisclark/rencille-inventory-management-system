@@ -37,6 +37,8 @@ final class AppRights
         'expense_categories' => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],   // update 0003: business expenses
         'expenses'           => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
         'expense_history'    => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+        'user_permissions'   => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],   // update 0004: staff accounts
+        'user_activity'      => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
         'item_codes'         => ['SELECT'],   // written only by trg_items_reserve_code (DEFINER = maintenance account)
         'schema_migrations'  => ['SELECT'],   // written only by the installer / upgrades (maintenance account)
     ];
@@ -316,11 +318,11 @@ final class AppRights
             $ops[] = [$table, $op, $o, $d];
         };
         try {
-            $uid = $app->query('SELECT id FROM users LIMIT 1')->fetchColumn();
+            $uid = $app->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetchColumn();
             if ($uid === false) {
                 $run('users', 'INSERT', "INSERT INTO users (username, full_name, password_hash) VALUES ('zz_rights', 'ZZ Rights Test', 'x')");
                 $uid = (int) $app->lastInsertId();
-            } else {   // only one admin may exist: INSERT permission shows as the one-admin rule (1062)
+            } else {   // only one admin may exist (a row without a role is an admin): INSERT permission shows as the one-admin rule (1062)
                 $run('users', 'INSERT', "INSERT INTO users (username, full_name, password_hash) VALUES ('zz_rights', 'ZZ Rights Test', 'x')", [], [1062]);
                 $uid = (int) $uid;
             }
@@ -365,7 +367,14 @@ final class AppRights
             $run('expense_history', 'INSERT', "INSERT INTO expense_history (expense_id, change_type, user_id) VALUES (?, 'created', ?)", [$ex, $uid]);
             $eh = (int) $app->lastInsertId();
             $run('expense_history', 'UPDATE', "UPDATE expense_history SET details = 'x' WHERE id = ?", [$eh]);
+            $run('user_permissions', 'INSERT', "INSERT INTO user_permissions (user_id, permission, granted_by) VALUES (?, 'zz_rights.test', ?)", [$uid, $uid]);
+            $run('user_permissions', 'UPDATE', "UPDATE user_permissions SET granted_at = NOW() WHERE user_id = ? AND permission = 'zz_rights.test'", [$uid]);
+            $run('user_activity', 'INSERT', "INSERT INTO user_activity (user_id, actor_id, action) VALUES (?, ?, 'details')", [$uid, $uid]);
+            $ua = (int) $app->lastInsertId();
+            $run('user_activity', 'UPDATE', "UPDATE user_activity SET details = 'x' WHERE id = ?", [$ua]);
             // deletes, children first
+            $run('user_activity', 'DELETE', 'DELETE FROM user_activity WHERE id = ?', [$ua]);
+            $run('user_permissions', 'DELETE', "DELETE FROM user_permissions WHERE user_id = ? AND permission = 'zz_rights.test'", [$uid]);
             $run('expense_history', 'DELETE', 'DELETE FROM expense_history WHERE id = ?', [$eh]);
             $run('expenses', 'DELETE', 'DELETE FROM expenses WHERE id = ?', [$ex]);
             $run('expense_categories', 'DELETE', 'DELETE FROM expense_categories WHERE id = ?', [$ec]);

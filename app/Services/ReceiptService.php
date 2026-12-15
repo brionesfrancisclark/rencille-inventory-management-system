@@ -13,7 +13,7 @@ use PDO;
  * content, size and pixel limits, no program code), is drawn again with GD when PHP has it (which drops anything hidden in
  * the file and the camera data, e.g. a GPS position; made smaller only above STORED_SIDE, so the text stays readable) and
  * gets a new random name. The files live in storage/receipts, which Apache never serves (storage/.htaccess); they are sent
- * only by expenses/receipt.php, to the logged-in owner, as the picture type they were checked to be (ItemImageService::send).
+ * only by expenses/receipt.php, to a login allowed to see expenses (update 0004), as the picture type they were checked to be (ItemImageService::send).
  *
  * A valid upload on a form that comes back with other errors waits in storage/receipts/pending, remembered in the session,
  * so it need not be chosen again; it moves next to the others when the expense is saved, and abandoned ones are removed

@@ -5,6 +5,7 @@
  * sends the same fields again with "Confirm"; "Change" goes back to the form with the values kept. Nothing is saved
  * before "Confirm". Expects: $mode ('out' or 'adjust'), $item (StockPage::item), $values (the fields as typed, plus the
  * one-time form_token), $review (the checked values: InventoryService::readStockOut / readAdjust).
+ * Update 0004: cost and capital only with View Capital Cost, profit only with View Profit Information.
  */
 use App\Core\Money;
 use App\Core\OnceToken;
@@ -35,6 +36,8 @@ if ($mode === 'out') {
 }
 $alert = StockPage::alertAfter($after, $item['level']);
 $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_format(abs($c));
+$cap = can('capital.view');
+$pro = can('profit.view');
 ?>
 <?= App\Core\View::partial('stock-item', ['item' => $item, 'path' => $path]) ?>
 
@@ -57,11 +60,15 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
             <?php if ($mode === 'out'): ?>
                 <?php if ($price !== null): ?>
                     <div><dt>Price charged</dt><dd><?= e(peso($price)) ?> per <?= e($unit) ?> · sales value <?= e(peso($sales)) ?></dd></div>
+                    <?php if ($cap): ?>
                     <div><dt>Cost</dt><dd><?= e(peso($costTotal)) ?> <span class="cell-note d-inline">(capital <?= e(peso($cost)) ?> × <?= e(number_format($n)) ?>)</span></dd></div>
+                    <?php endif; ?>
+                    <?php if ($pro): ?>
                     <div class="profit-row"><dt>Recorded parts profit</dt><dd class="<?= str_starts_with($profit, '-') ? 'money-negative' : '' ?>"><?= e(peso($profit)) ?>
                         <span class="cell-note d-inline">parts only — repair labor is not included</span></dd></div>
+                    <?php endif; ?>
                 <?php else: ?>
-                    <div><dt>Price charged</dt><dd>None (not a sale) · cost <?= e(peso($costTotal)) ?> at capital <?= e(peso($cost)) ?></dd></div>
+                    <div><dt>Price charged</dt><dd>None (not a sale)<?= $cap ? ' · cost ' . e(peso($costTotal)) . ' at capital ' . e(peso($cost)) : '' ?></dd></div>
                 <?php endif; ?>
                 <div><dt>Reference</dt><dd><?= $review['reference'] === null ? '<span class="text-body-secondary">—</span>' : e($review['reference']) ?></dd></div>
                 <div><dt>Date</dt><dd><?= e(date('M j, Y', strtotime($review['movement_date']))) ?></dd></div>
@@ -70,7 +77,7 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
             <?php endif; ?>
             <div><dt>Notes</dt><dd><?= $review['notes'] === null ? '<span class="text-body-secondary">—</span>' : e($review['notes']) ?></dd></div>
         </dl>
-        <?php if ($price !== null && str_starts_with((string) $profit, '-')): ?>
+        <?php if ($price !== null && str_starts_with((string) $profit, '-') && ($cap || $pro)): ?>
             <p class="price-warning mt-3 mb-0"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The price charged is below the capital price: this part is sold at a loss.</p>
         <?php endif; ?>
         <?php if ($alert !== null): ?>
@@ -89,5 +96,5 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
     <?php endforeach; ?>
     <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> <?= e($verb) ?></button>
     <button class="btn btn-outline-primary" type="submit" name="edit" value="1"><i class="bi bi-pencil" aria-hidden="true"></i> Change</button>
-    <a class="btn btn-outline-secondary" href="<?= e(url('items/view.php?id=' . $item['id'])) ?>">Cancel</a>
+    <a class="btn btn-outline-secondary" href="<?= e(url(can('items.view') ? 'items/view.php?id=' . $item['id'] : $path)) ?>">Cancel</a>
 </form>

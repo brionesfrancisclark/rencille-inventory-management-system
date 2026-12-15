@@ -1,9 +1,9 @@
 <?php
 /**
- * Stock Out on the retail page (owner only, catalog/stock-out.php). Works without JavaScript; retail-stock-out.js hides
+ * Stock Out on the retail page (catalog/stock-out.php: the administrator, or staff with the stock out permissions). Works without JavaScript; retail-stock-out.js hides
  * the price field for Lost / Missing and shows the stock after the stock out while typing. No capital price or profit.
  * Expects: $item (RetailStockService::item), $values (field => text as typed, plus the one-time form_token), $errors,
- * $formError (or null), $back (the retail page to go back to).
+ * $formError (or null), $back (the retail page to go back to), $reasons (code => label: the reasons this account may record).
  */
 use App\Core\OnceToken;
 use App\Services\InventoryService;
@@ -81,7 +81,7 @@ $field = static function (string $name, string $label, array $attrs, string $hel
             <fieldset class="col-12"<?= isset($errors['reason']) ? ' aria-describedby="reason-error"' : '' ?>>
                 <legend class="form-label">Stock Out reason</legend>
                 <div class="retail-out-reasons">
-                    <?php foreach (RetailStockService::REASONS as $k => $label): ?>
+                    <?php foreach ($reasons as $k => $label): ?>
                         <div class="form-check">
                             <input class="form-check-input<?= invalid($errors, 'reason') ?>" type="radio" name="reason" id="reason_<?= e($k) ?>" value="<?= e($k) ?>"
                                    data-field="reason"<?= $values['reason'] === $k ? ' checked' : '' ?>>

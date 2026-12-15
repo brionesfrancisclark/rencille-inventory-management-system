@@ -10,6 +10,7 @@ $withdrawal = $expense['kind'] === 'withdrawal';
 $when = static fn (string $dt): string => date('M j, Y g:i A', (int) strtotime($dt));
 $receiptSrc = ReceiptService::src($expense);
 $changeIcons = ['created' => 'bi-plus-circle', 'edited' => 'bi-pencil', 'voided' => 'bi-x-circle'];
+$canEdit = can('expenses.edit');   // each button only with its permission (update 0004); the pages check it again
 ?>
 <div class="item-head mb-3">
     <div class="item-meta">
@@ -19,10 +20,10 @@ $changeIcons = ['created' => 'bi-plus-circle', 'edited' => 'bi-pencil', 'voided'
     </div>
     <div class="item-actions" role="group" aria-label="Expense actions">
         <?php if (!$void): ?>
-            <a class="btn btn-primary btn-sm" href="<?= e(url('expenses/edit.php?id=' . $expense['id'])) ?>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
-            <a class="btn btn-outline-danger btn-sm" href="<?= e(url('expenses/void.php?id=' . $expense['id'])) ?>"><i class="bi bi-x-circle" aria-hidden="true"></i> Void</a>
+            <?php if ($canEdit): ?><a class="btn btn-primary btn-sm" href="<?= e(url('expenses/edit.php?id=' . $expense['id'])) ?>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a><?php endif; ?>
+            <?php if (can('expenses.void')): ?><a class="btn btn-outline-danger btn-sm" href="<?= e(url('expenses/void.php?id=' . $expense['id'])) ?>"><i class="bi bi-x-circle" aria-hidden="true"></i> Void</a><?php endif; ?>
         <?php endif; ?>
-        <a class="btn btn-outline-primary btn-sm" href="<?= e(url('expenses/create.php?category=' . $expense['category_id'])) ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add another in this category</a>
+        <?php if (can('expenses.add')): ?><a class="btn btn-outline-primary btn-sm" href="<?= e(url('expenses/create.php?category=' . $expense['category_id'])) ?>"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add another in this category</a><?php endif; ?>
         <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('expenses/history.php')) ?>"><i class="bi bi-list-ul" aria-hidden="true"></i> Expense History</a>
     </div>
 </div>
@@ -97,7 +98,7 @@ $changeIcons = ['created' => 'bi-plus-circle', 'edited' => 'bi-pencil', 'voided'
                     </div>
                     <a class="btn btn-outline-primary btn-sm" href="<?= e($receiptSrc) ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open full size<span class="visually-hidden"> (opens in a new tab)</span></a>
                 <?php else: ?>
-                    <p class="text-body-secondary mb-0">No receipt picture<?= $void ? '.' : ' — <a href="' . e(url('expenses/edit.php?id=' . $expense['id'])) . '#receipt-title">add one</a>.' ?></p>
+                    <p class="text-body-secondary mb-0">No receipt picture<?= $void || !$canEdit ? '.' : ' — <a href="' . e(url('expenses/edit.php?id=' . $expense['id'])) . '#receipt-title">add one</a>.' ?></p>
                 <?php endif; ?>
             </div>
         </div>

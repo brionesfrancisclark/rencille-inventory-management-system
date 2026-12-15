@@ -10,7 +10,7 @@ use App\Core\Database;
 use App\Core\View;
 use App\Services\ExpenseService;
 
-Auth::requireLogin();
+Auth::requirePermission('expenses.view');
 $expenses = new ExpenseService(Database::app());
 $id = request_id($_GET, 'id');
 $expense = $expenses->find($id);

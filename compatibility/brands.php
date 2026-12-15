@@ -10,7 +10,7 @@ use App\Core\Database;
 use App\Core\View;
 use App\Services\CompatibilityService;
 
-Auth::requireLogin();
+Auth::requirePermission('compat.view');
 $compat = new CompatibilityService(Database::app());
 $brands = $compat->brands();
 $brandId = request_id($_GET, 'brand');

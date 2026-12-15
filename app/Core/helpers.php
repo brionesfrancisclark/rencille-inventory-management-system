@@ -169,3 +169,23 @@ function item_image(array $item, string $class = 'item-thumb', string $where = '
     return '<img class="' . e($class) . '" src="' . e($src) . '" alt="' . e($alt) . '" loading="lazy" decoding="async"'
         . ' referrerpolicy="no-referrer" data-fallback="' . e($placeholder) . '">';
 }
+
+/**
+ * May the logged-in account do this (update 0004, App\Core\Auth::can)? Views use it to show only what the account may use;
+ * the pages themselves check the same permission on the server before doing anything.
+ */
+function can(string $code): bool
+{
+    return \App\Core\Auth::can($code);
+}
+
+/**
+ * An item's name as a link to its page, or as plain text for a staff member without View Inventory Items (update 0004),
+ * so no page shows a link that only ends at Access denied. Returns HTML.
+ */
+function item_link(int|string $id, string $name): string
+{
+    return can('items.view')
+        ? '<a class="item-link" href="' . e(url('items/view.php?id=' . $id)) . '">' . e($name) . '</a>'
+        : '<span class="item-link">' . e($name) . '</span>';
+}

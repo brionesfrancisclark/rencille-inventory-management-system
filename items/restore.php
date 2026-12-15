@@ -11,7 +11,7 @@ use App\Core\Web;
 use App\Services\ItemService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view', 'items.archive');
 $items = new ItemService(Database::app());
 if (!Web::isPost()) {
     $id = request_id($_GET, 'id');

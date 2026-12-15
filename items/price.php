@@ -4,6 +4,9 @@ declare(strict_types=1);
 // Change price (docs/PLAN.md M7 and the "Change price" workflow): new capital and retail price and a note; the page
 // shows old → new and the new profit before saving (live with JavaScript; without it, "Preview" asks the server).
 // Saving goes through PriceService::change, which records the change in the price history in the same transaction.
+// Update 0004: staff with Change Retail Price change the RETAIL price only. Whatever a request sends, the capital price of a
+// staff change is the item's current one (only the administrator changes capital prices), and the capital price, profit
+// and loss are shown to staff only with View Capital Cost / View Profit Information.
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Auth;
@@ -17,7 +20,10 @@ use App\Services\ItemService;
 use App\Services\PriceService;
 use App\Services\Refused;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('prices.change_retail');
+$retailOnly = !Auth::isAdmin();
+$cap = Auth::can('capital.view');
+$pro = Auth::can('profit.view');
 $db = Database::app();
 $items = new ItemService($db);
 $id = request_id(Web::isPost() ? $_POST + $_GET : $_GET, 'id');
@@ -36,10 +42,14 @@ $formError = null;
 $previewed = false;
 
 if (Web::isPost()) {
-    foreach (array_keys($values) as $k) {
-        $values[$k] = is_string($_POST[$k] ?? null) ? $_POST[$k] : '';
+    $input = $_POST;
+    if ($retailOnly) {   // never a capital price from a staff request
+        $input['capital_price'] = $input['seen_capital'] = (string) $item['capital_price'];
     }
-    $v = new Validator($_POST);
+    foreach (array_keys($values) as $k) {
+        $values[$k] = is_string($input[$k] ?? null) ? $input[$k] : '';
+    }
+    $v = new Validator($input);
     $d = PriceService::readForm($v);
     $errors = $v->errors();
     if (isset($errors['seen_capital']) || isset($errors['seen_retail'])) {
@@ -58,15 +68,15 @@ if (Web::isPost()) {
                 ? "$label " . Money::format($new) . ' (unchanged)'
                 : "$label " . Money::format($old) . ' → ' . Money::format($new);
             $text = "New prices of {$item['item_code']} \"{$item['name']}\" saved: "
-                . $part('capital', $res['old_capital'], $res['new_capital']) . ', ' . $part('retail', $res['old_retail'], $res['new_retail'])
-                . '; profit per unit ' . Money::format($res['new_profit']) . '. Recorded in the price history.';
-            if ($res['loss']) {
+                . ($cap ? $part('capital', $res['old_capital'], $res['new_capital']) . ', ' : '') . $part('retail', $res['old_retail'], $res['new_retail'])
+                . ($pro ? '; profit per unit ' . Money::format($res['new_profit']) : '') . '. Recorded in the price history.';
+            if ($res['loss'] && ($cap || $pro)) {
                 Flash::warning($text . ' Retail is below capital: each unit sells at a loss of '
                     . Money::format(Money::subtract($res['new_capital'], $res['new_retail'])) . '.');
             } else {
                 Flash::success($text);
             }
-            Web::redirect('items/view.php?id=' . $id . '#pane-prices');
+            Web::redirect(Auth::can('items.view') ? 'items/view.php?id=' . $id . '#pane-prices' : 'index.php');
         } catch (Refused $r) {
             $fresh = $items->find($id);
             if ($fresh === null || (int) $fresh['is_archived'] === 1) {
@@ -88,6 +98,7 @@ if (Web::isPost()) {
 View::page('items/price', [
     'title' => 'Change price', 'subtitle' => $item['item_code'] . ' · ' . $item['name'],
     'item' => $item, 'values' => $values, 'errors' => $errors, 'formError' => $formError, 'previewed' => $previewed,
+    'retailOnly' => $retailOnly, 'cap' => $cap, 'pro' => $pro,
     'scripts' => ['js/price-form.js'],
     'crumbs' => [['Dashboard', 'index.php'], ['All Items', 'items/index.php'], [$item['name'], 'items/view.php?id=' . $id]],
 ], 'items');

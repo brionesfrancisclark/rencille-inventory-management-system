@@ -13,7 +13,7 @@ use App\Core\Web;
 use App\Services\CategoryService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requireAdmin();
 $cats = new CategoryService(Database::app());
 $id = request_id($_GET, 'id');
 $sub = null;

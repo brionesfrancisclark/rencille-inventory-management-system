@@ -3,12 +3,16 @@
  * Search by Phone Model (docs/PLAN.md Sections 7 and 10): brand + model name / other name -> models;
  * one model -> its registered parts, and separately the parts that only mention it (suggestions, never links).
  * Expects: $q, $brand (or null), $model (or null), $results (searchModels shape or null), $brands, $parts
- * (CompatibilityService::linkedParts), $suggest (CompatibilityService::unregisteredForModel).
+ * (CompatibilityService::linkedParts), $suggest (CompatibilityService::unregisteredForModel). Editing models needs
+ * Manage Phone Models, linking parts Manage Compatibility Links, retail prices View Retail Price (update 0004).
  */
+$canModels = can('compat.models');
+$canLinks = can('compat.links');
+$canRet = can('retail_price.view');
 $modelHref = static fn (int $id): string => url('compatibility/index.php?model=' . $id);
 $here = $model !== null ? url('compatibility/index.php?model=' . $model['id']) : '';
 $selectedBrand = $brand !== null ? (int) $brand['id'] : 0;
-$partRow = static function (array $p, ?string $actions) : string {
+$partRow = static function (array $p, ?string $actions) use ($canRet) : string {
     $status = stock_status((int) $p['quantity'], (int) $p['level'], (int) $p['is_archived'] === 1);
     ob_start(); ?>
     <tr>
@@ -17,16 +21,16 @@ $partRow = static function (array $p, ?string $actions) : string {
             <?= item_image($p) ?>
             <div class="item-cell-text">
             <span class="item-code"><?= e($p['item_code']) ?></span>
-            <a class="item-link" href="<?= e(url('items/view.php?id=' . $p['id'])) ?>"><?= e($p['name']) ?></a>
+            <?= item_link($p['id'], $p['name']) ?>
             <?php if (($p['notes'] ?? null) !== null): ?><span class="cell-note link-note"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <?= e($p['notes']) ?></span><?php endif; ?>
             <span class="cell-note d-md-none"><?= e($p['category_name']) ?> › <?= e($p['subcategory_name']) ?></span>
-            <span class="cell-note d-sm-none">Retail <?= e(peso($p['retail_price'])) ?></span>
+            <?php if ($canRet): ?><span class="cell-note d-sm-none">Retail <?= e(peso($p['retail_price'])) ?></span><?php endif; ?>
             </div>
             </div>
         </td>
         <td class="d-none d-md-table-cell"><?= e($p['category_name']) ?> <span class="cell-note">› <?= e($p['subcategory_name']) ?></span></td>
         <td class="text-end text-nowrap"><?= e(number_format((int) $p['quantity'])) ?> <?= e($p['unit']) ?><span class="d-block"><?= status_badge($status) ?></span></td>
-        <td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($p['retail_price'])) ?></td>
+        <?php if ($canRet): ?><td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($p['retail_price'])) ?></td><?php endif; ?>
         <td class="text-end text-nowrap"><?= $actions ?? '' ?></td>
     </tr>
     <?php return (string) ob_get_clean();
@@ -80,7 +84,7 @@ $partRow = static function (array $p, ?string $actions) : string {
                 <?php if ($results !== null): ?>
                     <a class="btn btn-sm btn-outline-primary" href="<?= e($modelHref((int) $model['id'])) ?>"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open model page</a>
                 <?php endif; ?>
-                <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('compatibility/model-edit.php?id=' . $model['id'] . '&return=' . rawurlencode($modelHref((int) $model['id'])))) ?>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit model</a>
+                <?php if ($canModels): ?><a class="btn btn-sm btn-outline-secondary" href="<?= e(url('compatibility/model-edit.php?id=' . $model['id'] . '&return=' . rawurlencode($modelHref((int) $model['id'])))) ?>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit model</a><?php endif; ?>
                 <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('compatibility/brands.php?brand=' . $model['brand_id'])) ?>"><i class="bi bi-tags" aria-hidden="true"></i> All <?= e($model['brand_name']) ?> models</a>
             </div>
         </div>
@@ -94,7 +98,7 @@ $partRow = static function (array $p, ?string $actions) : string {
             <div class="card-body empty-state">
                 <i class="bi bi-phone" aria-hidden="true"></i>
                 <p>No parts are registered as compatible with <?= e($model['brand_name'] . ' ' . $model['name']) ?> yet.
-                    Open a cellphone part and use <strong>Add compatible models</strong><?= $suggest !== [] ? ', or register one of the parts below after checking it' : '' ?>.</p>
+                    <?php if ($canLinks): ?>Open a cellphone part and use <strong>Add compatible models</strong><?= $suggest !== [] ? ', or register one of the parts below after checking it' : '' ?>.<?php endif; ?></p>
             </div>
         <?php else: ?>
             <div class="table-responsive">
@@ -103,14 +107,14 @@ $partRow = static function (array $p, ?string $actions) : string {
                         <th scope="col">Part</th>
                         <th scope="col" class="d-none d-md-table-cell">Category</th>
                         <th scope="col" class="text-end">On hand</th>
-                        <th scope="col" class="text-end d-none d-sm-table-cell">Retail</th>
+                        <?php if ($canRet): ?><th scope="col" class="text-end d-none d-sm-table-cell">Retail</th><?php endif; ?>
                         <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($parts as $p): ?>
                         <?php
                         $actions = null;
-                        if ((int) $p['is_archived'] === 0) {
+                        if ($canLinks && (int) $p['is_archived'] === 0) {
                             $qs = 'item=' . $p['id'] . '&model=' . $model['id'] . '&return=' . rawurlencode($here);
                             $actions = '<a class="btn btn-sm btn-icon" href="' . e(url('compatibility/link.php?do=edit&' . $qs)) . '" title="Edit the note of ' . e($p['name']) . '" aria-label="Edit the note of ' . e($p['name']) . '"><i class="bi bi-chat-left-text" aria-hidden="true"></i></a>'
                                 . '<a class="btn btn-sm btn-icon" href="' . e(url('compatibility/link.php?do=remove&' . $qs)) . '" title="Remove the link of ' . e($p['name']) . '" aria-label="Remove the link of ' . e($p['name']) . '"><i class="bi bi-x-lg" aria-hidden="true"></i></a>';
@@ -130,7 +134,7 @@ $partRow = static function (array $p, ?string $actions) : string {
         </div>
         <div class="card-body pb-2">
             <p class="small text-body-secondary mb-0">These cellphone parts mention <strong><?= e($model['name']) ?></strong> (or one of its other names) in their name or part number,
-                but they are <strong>not registered</strong> as compatible and are not counted above. Nothing is linked unless you check the part and press <strong>Register</strong>, then confirm.</p>
+                but they are <strong>not registered</strong> as compatible and are not counted above. Nothing is linked unless <?= $canLinks ? 'you check the part and press <strong>Register</strong>, then confirm' : 'someone allowed to manage compatibility links registers it' ?>.</p>
         </div>
         <?php if ($suggest === []): ?>
             <div class="card-body pt-0"><p class="text-body-secondary mb-0">No other cellphone part mentions this model.</p></div>
@@ -141,15 +145,15 @@ $partRow = static function (array $p, ?string $actions) : string {
                         <th scope="col">Part</th>
                         <th scope="col" class="d-none d-md-table-cell">Category</th>
                         <th scope="col" class="text-end">On hand</th>
-                        <th scope="col" class="text-end d-none d-sm-table-cell">Retail</th>
+                        <?php if ($canRet): ?><th scope="col" class="text-end d-none d-sm-table-cell">Retail</th><?php endif; ?>
                         <th scope="col" class="text-end"><span class="visually-hidden">Register</span></th>
                     </tr></thead>
                     <tbody>
                     <?php foreach ($suggest as $p): ?>
                         <?php
                         $href = url('compatibility/link.php?do=add&item=' . $p['id'] . '&model=' . $model['id'] . '&return=' . rawurlencode($here));
-                        echo $partRow($p, '<a class="btn btn-sm btn-outline-primary" href="' . e($href) . '" aria-label="Register ' . e($p['name']) . ' as compatible">'
-                            . '<i class="bi bi-plus-lg" aria-hidden="true"></i> Register</a>');
+                        echo $partRow($p, $canLinks ? '<a class="btn btn-sm btn-outline-primary" href="' . e($href) . '" aria-label="Register ' . e($p['name']) . ' as compatible">'
+                            . '<i class="bi bi-plus-lg" aria-hidden="true"></i> Register</a>' : null);
                         ?>
                     <?php endforeach; ?>
                     </tbody>

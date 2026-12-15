@@ -21,7 +21,7 @@ use App\Services\CompatibilityService as C;
 use App\Services\ItemService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('compat.links');
 $db = Database::app();
 $items = new ItemService($db);
 $compat = new C($db);

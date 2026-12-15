@@ -18,7 +18,7 @@ use App\Services\ExpenseService;
 use App\Services\ReceiptService;
 use App\Services\Refused;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('expenses.add');
 $db = Database::app();
 $expenses = new ExpenseService($db);
 $receipts = new ReceiptService($db);
@@ -29,9 +29,11 @@ $values = [
 ];
 $errors = [];
 $formError = null;
-$already = static function (array $done): never {
+// after saving: the expense's page, or a new empty form for a staff member who may add expenses but not view them (update 0004)
+$after = static fn (int $id): string => Auth::can('expenses.view') ? 'expenses/view.php?id=' . $id : 'expenses/create.php';
+$already = static function (array $done) use ($after): never {
     Flash::info('This expense was already saved ("' . $done['title'] . '", ' . Money::format((string) $done['amount']) . '). It was not recorded twice.');
-    Web::redirect('expenses/view.php?id=' . $done['id']);
+    Web::redirect($after((int) $done['id']));
 };
 
 if (Web::isPost()) {
@@ -65,7 +67,7 @@ if (Web::isPost()) {
                 : 'It is recorded as a business operating expense.';
             Flash::success('Expense saved: "' . $d['title'] . '", ' . Money::format($d['amount']) . ' on ' . ExpenseService::day($d['expense_date'])
                 . ($c !== null ? ' (' . $c['name'] . ')' : '') . ". $kind The inventory was not changed.");
-            Web::redirect('expenses/view.php?id=' . $res['id']);
+            Web::redirect($after((int) $res['id']));
         } catch (Refused $r) {
             $formError = $r->getMessage();
             if ($r->field !== '') {

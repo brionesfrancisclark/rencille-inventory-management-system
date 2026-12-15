@@ -13,7 +13,7 @@ use App\Services\InventoryService;
 use App\Services\PriceService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('movements.view');
 $db = Database::app();
 $f = InventoryService::filters($_GET);
 View::page('stock/movements', [
@@ -24,5 +24,5 @@ View::page('stock/movements', [
     'cats' => (new CategoryService($db))->filterChoices(),
     'business' => (new SettingsService($db))->get('business_name'),
     'crumbs' => [['Dashboard', 'index.php']],
-    'actions' => '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>',
+    'actions' => Auth::can('reports.print') ? '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>' : '',
 ], 'movements');

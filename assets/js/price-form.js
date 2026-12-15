@@ -63,8 +63,10 @@
         return d === 0 ? 'unchanged' : (d > 0 ? '+' : '') + formatCentavos(d);
     }
 
+    // Update 0004: a staff account changes the retail price only (no capital field). The capital price is then the current
+    // one, and known here only when the page may show capital prices or profit (data-current-capital); otherwise no profit.
     function update() {
-        var c = parseMoney(capital.value);
+        var c = capital ? parseMoney(capital.value) : (isNaN(oldC) ? null : oldC);
         var r = parseMoney(retail.value);
         var p = c === null || r === null ? null : r - c;
         var stock = p === null ? null : times(p, qty);
@@ -77,12 +79,12 @@
         set('[data-new="stock-profit"]', stock === null ? '—' : formatCentavos(stock));
         negative('[data-new-cell="stock-profit"]', p !== null && p < 0 && qty > 0);
         show('[data-loss-warning]', p !== null && p < 0);
-        show('[data-nothing-hint]', c !== null && r !== null && c === oldC && r === oldR);
-        show('[data-invalid-hint]', c === null || r === null);
+        show('[data-nothing-hint]', r !== null && r === oldR && (capital ? c !== null && c === oldC : true));
+        show('[data-invalid-hint]', r === null || (capital !== null && c === null));
     }
 
-    if (capital && retail && !isNaN(oldC) && !isNaN(oldR) && !isNaN(qty)) {
-        capital.addEventListener('input', update);
+    if (retail && !isNaN(oldR) && !isNaN(qty) && (!capital || !isNaN(oldC))) {
+        if (capital) { capital.addEventListener('input', update); }
         retail.addEventListener('input', update);
         update();
         // The figures now follow the typing, so the server's "Preview" button is not needed.

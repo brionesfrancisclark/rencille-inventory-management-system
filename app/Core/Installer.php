@@ -24,6 +24,7 @@ class Installer
         'schema_migrations', 'users', 'login_attempts', 'system_settings', 'categories', 'subcategories',
         'item_codes', 'inventory_items', 'phone_brands', 'phone_models', 'item_compatibility',
         'stock_movements', 'price_history', 'expense_categories', 'expenses', 'expense_history',
+        'user_permissions', 'user_activity',
     ];
     /** The four triggers that make item codes permanent (docs/DATABASE.md Section 5.3). */
     public const TRIGGERS = ['trg_items_reserve_code', 'trg_items_code_fixed', 'trg_item_codes_no_update', 'trg_item_codes_no_delete'];

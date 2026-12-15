@@ -21,6 +21,8 @@ owner's review.
   other, and MySQL 8 has not been verified).
 - **Install:** copy this folder to `C:\xampp\htdocs\rencille`, start MySQL and Apache, double-click `tools\setup.bat`, open
   http://localhost/rencille and create the administrator. `docs/INSTALLATION.md` has every step and what each message means.
+- **Accounts:** one administrator (full control) and any number of staff accounts, each with only the permissions the
+  administrator gives it (Staff Accounts page; every permission is checked on the server). See `docs/USER-GUIDE.md`.
 - **Built with:** PHP (PDO, no framework), MariaDB, Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 (stored in `assets\`).
 - **Private:** `app\config.php` (made by setup, with two random passwords), the backups, item pictures, expense receipts, logs and
   sessions stay on the computer they were made on. They are not in this repository or in the deployment package.
@@ -36,8 +38,9 @@ owner's review.
 | `tests\` | automated tests (developers only) | no |
 | `docs\` | installation, user guide, plan, database design, test record, screenshots | no |
 | `assets\` | stylesheets, scripts, icons, logo (Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 stored here, no internet needed) | yes |
-| `expenses\` | business expenses and cash outflow (owner's withdrawals kept apart); receipts sent to the logged-in owner only | yes, with login |
-| `catalog\` | the retail page for customers: pictures, descriptions, availability and retail prices, never capital prices or profit; for the logged-in owner also stock on hand and Stock Out (`catalog\stock-out.php` needs the login) | yes, without login (Stock Out: with login) |
+| `expenses\` | business expenses and cash outflow (owner's withdrawals kept apart); receipts sent only to logins allowed to see expenses | yes, with login |
+| `staff\` | staff accounts and their permissions (administrator; staff with Manage Staff Accounts: add accounts, details and passwords only) | yes, with login |
+| `catalog\` | the retail page for customers: pictures, descriptions, availability and retail prices, never capital prices or profit; in staff mode (administrator, or staff with the Retail Page permissions) also stock on hand and Stock Out (`catalog\stock-out.php` needs the login and its permissions) | yes, without login (Stock Out: with login) |
 
 The whole system is reachable only from this computer (`Require local`).
 

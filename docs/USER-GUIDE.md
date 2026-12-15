@@ -19,7 +19,9 @@ On a phone-sized window the menu is behind the **☰** button. The sun/moon butt
 
 ## Logging in
 
-- Use the username and password you chose at the first start. There is one account, the administrator.
+- Use the username and password you chose at the first start: that account is the **administrator** and can do everything.
+- Staff log in with the username and password the administrator gave them, and see only what they are allowed to
+  (see **Staff accounts and permissions** below). A switched-off staff account cannot log in.
 - After **5 wrong attempts in 15 minutes**, logging in is locked for 15 minutes, even with the right password.
 - After 30 minutes without a click you are logged out. You can change this in **Settings → Security** (5 to 240 minutes).
 - When you leave the computer, use **Log out** in the menu at the top right.
@@ -236,12 +238,42 @@ Without logging in, you can double-click `tools\backup.bat`; the file is then in
   matches**. If it doesn't, the data was changed outside the system: make a backup, and ask the person who looks after the
   system before you go on.
 - **My account** and **Password:** your name, username and password. A new password ends every other open login.
+  Staff see their own details here (only the administrator changes them) and can change their own password.
+- Staff with **View Settings** see these settings without a Save button; only the administrator changes them.
+
+## Staff accounts and permissions
+
+The administrator opens **Staff Accounts** in the menu (System). Staff never see the administrator account there.
+
+- **Add staff account:** full name, username (unique, 3 to 50 letters, digits, dots, hyphens or underscores), password
+  typed twice (at least 8 characters), status (Active or Inactive) and the permissions. A new account has **no permission**
+  until you tick some. Tell the person the password yourself.
+- **Permissions:** the button of each account opens its permissions, in 9 groups (Dashboard, Inventory, Stock, Retail Page,
+  Phone Compatibility, Prices, Reports, Expenses, System). Every permission has its name and a sentence that says exactly
+  what it allows. **Select all** / **Deselect all** work per group; nothing changes until **Save permissions**. Changes
+  apply at the staff member's next click.
+- **Money:** capital prices, retail prices and profit are separate permissions (View Capital Cost, View Retail Price, View
+  Profit Information). Without them, those figures are left out of every page, report and printout for that person.
+- **Edit:** name, username and Active / Inactive. Switching an account off ends its open login at the next click.
+- **Change password:** type the new password twice. The old one is never shown or needed. Every open login of that
+  account ends. There is no e-mail recovery: staff who forget their password ask you for a new one.
+- **Activity:** logins, changes to the account, refused requests (someone tried a page they may not open) and the stock
+  movements, price changes and expenses the account recorded.
+- **Manage Staff Accounts** (a permission you can give a trusted staff member) lets them add staff accounts and change the
+  details, password and status of other staff accounts that have no permission they lack. It never lets them see or change
+  the administrator account, their own account on these pages, or anyone's permissions: only you give permissions.
+- Only you can: give permissions, change the administrator account, download, upload or delete backups, save settings,
+  change categories and change capital prices. A staff member who restores a backup (Restore Database) can use only the
+  backups on this computer, and every account, password and permission stays as it is.
 
 ## Forgotten password
 
 1. Start **MySQL** in the XAMPP Control Panel.
 2. Double-click **`C:\xampp\htdocs\rencille\tools\reset-password.bat`** and type `YES`.
 3. It shows a temporary password. Log in with it. You must then choose a new password.
+
+This is for the administrator's password. A staff member who forgot their password asks the administrator, who sets a new
+one in **Staff Accounts → Change password**.
 
 ## Five rules
 

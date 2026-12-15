@@ -1,4 +1,5 @@
--- RENCILLE IMS — schema (version 0003: 0001 + migrations/0002_item_images.sql + migrations/0003_expenses.sql)
+-- RENCILLE IMS — schema (version 0004: 0001 + migrations/0002_item_images.sql + migrations/0003_expenses.sql
+--                        + migrations/0004_staff_accounts.sql)
 
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
@@ -11,7 +12,9 @@ CREATE TABLE schema_migrations (
 
 CREATE TABLE users (
   id                  INT UNSIGNED     NOT NULL AUTO_INCREMENT,
-  singleton           TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  singleton           TINYINT UNSIGNED NULL DEFAULT 1,
+  role                ENUM('admin','staff') NOT NULL DEFAULT 'admin',
+  is_active           TINYINT(1)       NOT NULL DEFAULT 1,
   username            VARCHAR(50)      NOT NULL,
   full_name           VARCHAR(100)     NOT NULL,
   password_hash       VARCHAR(255)     NOT NULL,
@@ -25,7 +28,10 @@ CREATE TABLE users (
   UNIQUE KEY uq_users_username (username),
   CONSTRAINT ck_users_singleton CHECK (singleton = 1),
   CONSTRAINT ck_users_username  CHECK (CHAR_LENGTH(username) >= 3),
-  CONSTRAINT ck_users_full_name CHECK (CHAR_LENGTH(TRIM(full_name)) > 0)
+  CONSTRAINT ck_users_full_name CHECK (CHAR_LENGTH(TRIM(full_name)) > 0),
+  CONSTRAINT ck_users_role         CHECK ((role = 'admin' AND singleton = 1) OR (role = 'staff' AND singleton IS NULL)),
+  CONSTRAINT ck_users_active       CHECK (is_active IN (0, 1)),
+  CONSTRAINT ck_users_admin_active CHECK (role = 'staff' OR is_active = 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE login_attempts (
@@ -338,6 +344,38 @@ CREATE TABLE expense_history (
     REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- update 0004: staff accounts (docs/DATABASE.md Section 14)
+CREATE TABLE user_permissions (
+  user_id    INT UNSIGNED NOT NULL,
+  permission VARCHAR(40)  CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  granted_by INT UNSIGNED NOT NULL,
+  granted_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, permission),
+  KEY ix_user_permissions_granted_by (granted_by),
+  CONSTRAINT fk_user_permissions_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_user_permissions_granted_by FOREIGN KEY (granted_by)
+    REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT ck_user_permissions_name CHECK (CAST(permission AS BINARY) REGEXP '^[a-z_]+[.][a-z_]+$')
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE user_activity (
+  id         BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id    INT UNSIGNED    NOT NULL,
+  actor_id   INT UNSIGNED    NULL,
+  action     ENUM('login','created','details','permissions','password_reset','password_changed','activated','deactivated','denied') NOT NULL,
+  details    TEXT            NULL,
+  ip_address VARCHAR(45)     NULL,
+  created_at DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY ix_user_activity_user (user_id, id),
+  KEY ix_user_activity_actor (actor_id),
+  CONSTRAINT fk_user_activity_user FOREIGN KEY (user_id)
+    REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT,
+  CONSTRAINT fk_user_activity_actor FOREIGN KEY (actor_id)
+    REFERENCES users (id) ON DELETE RESTRICT ON UPDATE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Item-code reservation (permanent, enforced by the database).
 -- Restore re-creates these from the system's own schema.sql after loading data, never from a backup file.
 DELIMITER $$
@@ -372,4 +410,4 @@ END$$
 
 DELIMITER ;
 
-INSERT INTO schema_migrations (version) VALUES ('0001'), ('0002'), ('0003');
+INSERT INTO schema_migrations (version) VALUES ('0001'), ('0002'), ('0003'), ('0004');

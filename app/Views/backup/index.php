@@ -2,9 +2,16 @@
 /**
  * Backup & Restore (docs/PLAN.md M16, Section 10): last backup, "Create backup now", the list of backup files, restore from
  * a file, the history. Expects: $last ('' or a date and time), $days (reminder), $made (the backup just made, or null),
- * $list (BackupService::all), $history (BackupService::history), $limit (largest upload, bytes).
+ * $list (BackupService::all), $history (BackupService::history), $limit (largest upload, bytes). Update 0004: download,
+ * upload and delete are for the administrator only; staff see Create and Restore with those permissions, and restore only
+ * backups made on this computer.
  */
+use App\Core\Auth;
 use App\Services\BackupService;
+
+$admin = Auth::isAdmin();
+$canCreate = can('backup.create');
+$canRestore = can('backup.restore');
 
 $age = $last === '' || strtotime($last) === false ? null : (int) floor((time() - strtotime($last)) / 86400);
 $late = $age === null || $age >= $days;
@@ -14,7 +21,7 @@ $late = $age === null || $age >= $days;
         <i class="bi bi-check-circle fs-5" aria-hidden="true"></i>
         <div><strong>Backup made.</strong> Now copy it off this computer, for example to a flash drive or your phone:
             if this computer breaks, a backup on it is lost too.
-            <a class="btn btn-sm btn-success mt-2 d-table" href="<?= e(url('backup/download.php?file=' . $made['name'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Download it</a></div>
+            <?php if ($admin): ?><a class="btn btn-sm btn-success mt-2 d-table" href="<?= e(url('backup/download.php?file=' . $made['name'])) ?>"><i class="bi bi-download" aria-hidden="true"></i> Download it</a><?php else: ?>Ask the administrator to download it.<?php endif; ?></div>
     </div>
 <?php endif; ?>
 
@@ -27,14 +34,17 @@ $late = $age === null || $age >= $days;
                     <strong class="backup-last"><?= $last === '' ? 'never' : e(when($last)) ?></strong>
                     <?php if ($late): ?><span class="badge badge-low">Time for a new one</span><?php endif; ?></p>
                 <p class="text-body-secondary mb-0">One file with everything: items, stock, prices, movements, history and settings.
-                    Make one at least every <?= e($days) ?> day<?= $days === 1 ? '' : 's' ?> (<a href="<?= e(url('settings/index.php?tab=backup')) ?>">change</a>).</p>
+                    Make one at least every <?= e($days) ?> day<?= $days === 1 ? '' : 's' ?><?php if ($admin): ?> (<a href="<?= e(url('settings/index.php?tab=backup')) ?>">change</a>)<?php endif; ?>.</p>
+                <?php if ($canCreate): ?>
                 <form method="post" action="<?= e(url('backup/create.php')) ?>" data-once class="mt-auto pt-2">
                     <?= csrf_field() ?>
                     <button class="btn btn-primary" type="submit"><i class="bi bi-database-down" aria-hidden="true"></i> Create backup now</button>
                 </form>
+                <?php endif; ?>
             </div>
         </section>
     </div>
+    <?php if ($admin): ?>
     <div class="col-lg-6">
         <section class="card h-100" id="restore-file" aria-labelledby="h-upload">
             <div class="card-body">
@@ -51,6 +61,7 @@ $late = $age === null || $age >= $days;
             </div>
         </section>
     </div>
+    <?php endif; ?>
 </div>
 
 <section class="card mb-3" aria-labelledby="h-list">
@@ -59,7 +70,7 @@ $late = $age === null || $age >= $days;
     <?php if ($list === []): ?>
         <div class="card-body empty-state">
             <i class="bi bi-database" aria-hidden="true"></i>
-            <p>No backup yet. Press <strong>Create backup now</strong>.</p>
+            <p>No backup yet.<?= $canCreate ? ' Press <strong>Create backup now</strong>.' : '' ?></p>
         </div>
     <?php else: ?>
         <div class="table-responsive">
@@ -79,9 +90,9 @@ $late = $age === null || $age >= $days;
                         <td class="d-none d-md-table-cell"><?= e($b['label']) ?></td>
                         <td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(file_size($b['size'])) ?></td>
                         <td class="text-end text-nowrap">
-                            <a class="btn btn-sm btn-outline-primary" href="<?= e(url('backup/download.php?file=' . $b['name'])) ?>" aria-label="Download the backup of <?= e($at) ?>" title="Download"><i class="bi bi-download" aria-hidden="true"></i><span class="d-none d-xl-inline"> Download</span></a>
-                            <a class="btn btn-sm btn-outline-secondary" href="<?= e(url('backup/restore.php?file=' . $b['name'])) ?>" aria-label="Restore the backup of <?= e($at) ?>" title="Restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="d-none d-xl-inline"> Restore</span></a>
-                            <a class="btn btn-sm btn-outline-danger" href="<?= e(url('backup/delete.php?file=' . $b['name'])) ?>" aria-label="Delete the backup of <?= e($at) ?>" title="Delete"><i class="bi bi-trash" aria-hidden="true"></i><span class="d-none d-xl-inline"> Delete</span></a>
+                            <?php if ($admin): ?><a class="btn btn-sm btn-outline-primary" href="<?= e(url('backup/download.php?file=' . $b['name'])) ?>" aria-label="Download the backup of <?= e($at) ?>" title="Download"><i class="bi bi-download" aria-hidden="true"></i><span class="d-none d-xl-inline"> Download</span></a><?php endif; ?>
+                            <?php if ($admin || ($canRestore && $b['kind'] !== 'rencille-uploaded')): ?><a class="btn btn-sm btn-outline-secondary" href="<?= e(url('backup/restore.php?file=' . $b['name'])) ?>" aria-label="Restore the backup of <?= e($at) ?>" title="Restore"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i><span class="d-none d-xl-inline"> Restore</span></a><?php endif; ?>
+                            <?php if ($admin): ?><a class="btn btn-sm btn-outline-danger" href="<?= e(url('backup/delete.php?file=' . $b['name'])) ?>" aria-label="Delete the backup of <?= e($at) ?>" title="Delete"><i class="bi bi-trash" aria-hidden="true"></i><span class="d-none d-xl-inline"> Delete</span></a><?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

@@ -2,7 +2,7 @@
 /**
  * Confirm a restore (docs/PLAN.md M16): what the backup holds compared with now, what happens, and the word RESTORE.
  * Expects: $b (BackupService::find), $info (BackupService::inspect, or null), $now (countsNow), $blocker (why it cannot be
- * restored, or null), $errors.
+ * restored, or null), $errors, $keepAccounts (a restore by staff keeps the accounts as they are now, update 0004).
  */
 $compare = ['inventory_items' => 'Items', 'stock_movements' => 'Stock movements', 'price_history' => 'Price changes',
     'subcategories' => 'Subcategories', 'phone_models' => 'Phone models', 'item_compatibility' => 'Compatible models',
@@ -34,7 +34,11 @@ $compare = ['inventory_items' => 'Items', 'stock_movements' => 'Stock movements'
                     <li>Everything entered after <?= e(when($info['made'])) ?> disappears: items, stock, prices, expenses and settings.</li>
                     <li>The current data is saved first as a safety backup, so you can go back to it.</li>
                     <li>Item codes used since then stay reserved and are never given to another item.</li>
-                    <li>You are logged out. The user name and password of the backup's time apply again.</li>
+                    <?php if ($keepAccounts): ?>
+                        <li>You are logged out. The accounts, passwords and permissions stay as they are now: a restore by staff never changes them.</li>
+                    <?php else: ?>
+                        <li>You are logged out. The user names, passwords, staff accounts and permissions of the backup's time apply again.</li>
+                    <?php endif; ?>
                 </ul>
             </div>
             <p>Only restore backups that you made yourself with this system and kept in a safe place. The system checks that a backup file is

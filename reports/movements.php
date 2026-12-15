@@ -10,7 +10,7 @@ use App\Core\ReportPage;
 use App\Services\InventoryService;
 use App\Services\ReportService;
 
-Auth::requireLogin();
+Auth::requirePermission('reports.stock');
 $db = Database::app();
 $f = ['q' => '', 'item' => null] + InventoryService::filters(ReportPage::withMonth($_GET));
 $r = (new ReportService($db))->movements($f);

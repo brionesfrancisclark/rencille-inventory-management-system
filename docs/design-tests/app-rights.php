@@ -23,6 +23,8 @@ const APP_TABLE_RIGHTS = [
     'expense_categories' => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],   // update 0003: business expenses
     'expenses'           => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
     'expense_history'    => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+    'user_permissions'   => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],   // update 0004: staff accounts
+    'user_activity'      => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
     'item_codes'         => ['SELECT'],   // registry: written only by trg_items_reserve_code (DEFINER rencille_maint)
     'schema_migrations'  => ['SELECT'],   // written only by the installer / upgrades (rencille_maint)
 ];

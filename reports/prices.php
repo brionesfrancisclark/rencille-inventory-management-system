@@ -10,7 +10,7 @@ use App\Core\ReportPage;
 use App\Services\PriceService;
 use App\Services\ReportService;
 
-Auth::requireLogin();
+Auth::requirePermission('prices.reports');
 $db = Database::app();
 $f = ['q' => '', 'item' => null] + PriceService::filters(ReportPage::withMonth($_GET));
 $r = (new ReportService($db))->prices($f);

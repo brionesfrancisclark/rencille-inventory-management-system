@@ -3,6 +3,8 @@
  * Stock In (docs/PLAN.md M9, D2, Section 10). Works without JavaScript ("Preview" asks the server); stock-forms.js
  * updates "Before and after" while typing. Expects: $item (StockPage::item), $values (field => text as typed, plus the
  * one-time form_token), $errors, $formError (or null), $previewed (true after "Preview").
+ * Update 0004: $cap / $pro (View Capital Cost / View Profit Information): without them no capital, average or profit is in
+ * the page (rows, hints and data attributes); $perform (Perform Stock In): without it the page only looks.
  */
 use App\Core\Money;
 use App\Core\OnceToken;
@@ -45,13 +47,16 @@ $newProfit = $newC === null ? null : Money::subtract($retail, $newC);
 <?php if ($formError !== null): ?>
     <div class="alert alert-danger" role="alert"><i class="bi bi-x-octagon" aria-hidden="true"></i> <?= e($formError) ?></div>
 <?php endif; ?>
+<?php if (!$perform): ?>
+    <div class="alert alert-secondary" role="note"><i class="bi bi-eye" aria-hidden="true"></i> You may look at this page, but recording a stock in needs the permission Perform Stock In.</div>
+<?php endif; ?>
 <?php if ($previewed): ?>
     <div class="alert alert-info" role="status"><i class="bi bi-eye" aria-hidden="true"></i> Preview only — nothing was saved yet. Check the figures, then choose <strong>Record stock in</strong>.</div>
 <?php endif; ?>
 
 <form method="post" action="<?= e(url('stock/in.php')) ?>" novalidate data-once id="stock-form" class="stock-form price-form" data-stock-form="in"
-      data-qty="<?= e($qty) ?>" data-qty-max="<?= e(ItemService::QTY_MAX) ?>" data-capital="<?= e(Money::toCentavos($oldC)) ?>"
-      data-retail="<?= e(Money::toCentavos($retail)) ?>" data-level="<?= e($item['level']) ?>" data-unit="<?= e($item['unit']) ?>">
+      data-qty="<?= e($qty) ?>" data-qty-max="<?= e(ItemService::QTY_MAX) ?>"<?php if ($cap): ?> data-capital="<?= e(Money::toCentavos($oldC)) ?>"<?php endif; ?>
+      <?php if ($cap && $pro): ?>data-retail="<?= e(Money::toCentavos($retail)) ?>" <?php endif; ?>data-level="<?= e($item['level']) ?>" data-unit="<?= e($item['unit']) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="item" value="<?= e($item['id']) ?>">
     <input type="hidden" name="<?= e(OnceToken::FIELD) ?>" value="<?= e($values[OnceToken::FIELD]) ?>">
@@ -68,7 +73,7 @@ $newProfit = $newC === null ? null : Money::subtract($retail, $newC);
                         </div>
                         <div class="col-12 col-sm-6">
                             <?= $input('unit_cost', 'Cost per unit of this batch (₱)', ['type' => 'text', 'inputmode' => 'decimal', 'autocomplete' => 'off', 'required' => true, 'data-field' => 'cost'],
-                                'What you paid for one unit. Pre-filled with the capital price (' . e(peso($oldC)) . ').') ?>
+                                $cap ? 'What you paid for one unit. Pre-filled with the capital price (' . e(peso($oldC)) . ').' : 'What you paid for one unit of this delivery.') ?>
                         </div>
                         <div class="col-12 col-sm-6">
                             <label class="form-label" for="reason">Reason</label>
@@ -109,21 +114,26 @@ $newProfit = $newC === null ? null : Money::subtract($retail, $newC);
                             <td class="text-end text-nowrap"><output data-out="qty-after" aria-live="polite"><?= e($n === null ? '—' : number_format($qty + $n) . ' ' . $item['unit']) ?></output>
                                 <span class="cell-note" data-out="qty-diff"><?= e($n === null ? '' : '+' . number_format($n)) ?></span></td>
                         </tr>
+                        <?php if ($cap): ?>
                         <tr>
                             <th scope="row">Capital price <span class="cell-note">weighted average</span></th>
                             <td class="text-end text-nowrap"><?= e(peso($oldC)) ?></td>
                             <td class="text-end text-nowrap"><output data-out="capital-after" aria-live="polite"><?= e($newC === null ? '—' : peso($newC)) ?></output>
                                 <span class="cell-note" data-out="capital-diff"><?= e($diff($oldC, $newC)) ?></span></td>
                         </tr>
+                        <?php endif; ?>
+                        <?php if ($cap && $pro): ?>
                         <tr class="profit-row">
                             <th scope="row">Profit per unit <span class="cell-note">at retail <?= e(peso($retail)) ?></span></th>
                             <td class="text-end text-nowrap<?= $neg($oldProfit) ?>"><?= e(peso($oldProfit)) ?></td>
                             <td class="text-end text-nowrap<?= $neg($newProfit) ?>" data-out-cell="profit-after"><output data-out="profit-after"><?= e($newProfit === null ? '—' : peso($newProfit)) ?></output></td>
                         </tr>
+                        <?php endif; ?>
                         </tbody>
                     </table>
                 </div>
                 <div class="card-body pt-2">
+                    <?php if ($cap): ?>
                     <p class="price-hint mb-1" data-out="formula"<?= $n === null || $cost === null ? ' hidden' : '' ?>>
                         <i class="bi bi-calculator" aria-hidden="true"></i>
                         <span data-out="formula-text"><?php if ($n !== null && $cost !== null): ?><?= $qty === 0
@@ -139,8 +149,9 @@ $newProfit = $newC === null ? null : Money::subtract($retail, $newC);
                     <p class="price-warning mb-1" data-out="loss"<?= $newProfit !== null && Money::isNegative($newProfit) ? '' : ' hidden' ?>>
                         <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The new capital price is above the retail price: change the retail price after saving.
                     </p>
+                    <?php endif; ?>
                     <p class="price-hint mb-0" data-out="invalid"<?= $n === null || $cost === null ? '' : ' hidden' ?>>
-                        <i class="bi bi-info-circle" aria-hidden="true"></i> Type the quantity (a whole number, at most <?= e(number_format(ItemService::QTY_MAX - $qty)) ?>) and the cost per unit, like 1500 or 1,500.50, to see the result.
+                        <i class="bi bi-info-circle" aria-hidden="true"></i> Type the quantity (a whole number, at most <?= e(number_format(ItemService::QTY_MAX - $qty)) ?>) and the cost per unit, like 1500 or 1,500.50<?= $cap ? ', to see the result' : '' ?>.
                     </p>
                 </div>
             </section>
@@ -148,8 +159,10 @@ $newProfit = $newC === null ? null : Money::subtract($retail, $newC);
     </div>
 
     <div class="d-flex flex-wrap gap-2 mt-3">
+        <?php if ($perform): ?>
         <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Record stock in</button>
         <button class="btn btn-outline-primary preview-button" type="submit" name="preview" value="1"><i class="bi bi-eye" aria-hidden="true"></i> Preview</button>
-        <a class="btn btn-outline-secondary" href="<?= e(url('items/view.php?id=' . $item['id'])) ?>">Cancel</a>
+        <?php endif; ?>
+        <a class="btn btn-outline-secondary" href="<?= e(url(can('items.view') ? 'items/view.php?id=' . $item['id'] : 'stock/in.php')) ?>">Cancel</a>
     </div>
 </form>

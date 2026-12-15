@@ -11,7 +11,7 @@ use App\Core\Web;
 use App\Services\BackupService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requireAdmin();
 $backups = BackupService::open();
 $b = $backups->find((Web::isPost() ? $_POST : $_GET)['file'] ?? null);
 if ($b === null) {

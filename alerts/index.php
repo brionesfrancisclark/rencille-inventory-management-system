@@ -11,7 +11,7 @@ use App\Core\View;
 use App\Services\AlertService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('alerts.view');
 $db = Database::app();
 $alerts = new AlertService($db, new SettingsService($db));
 $counts = $alerts->counts();

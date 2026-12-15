@@ -14,7 +14,7 @@ use App\Services\ItemImageService;
 use App\Services\ItemService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view', 'items.delete');
 $db = Database::app();
 $items = new ItemService($db);
 $id = request_id(Web::isPost() ? $_POST : $_GET, 'id');

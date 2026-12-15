@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-// Settings: business details, inventory defaults, security, backup reminder, retail page (M17).
+// Settings: business details, inventory defaults, security, backup reminder, retail page (M17). Staff with View Settings
+// see them read-only; only the administrator saves them (update 0004).
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Auth;
@@ -11,7 +12,7 @@ use App\Core\View;
 use App\Core\Web;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('settings.view');
 $settings = new SettingsService(Database::app());
 $tab = is_string($_GET['tab'] ?? null) ? $_GET['tab'] : 'business';
 if (!isset(SettingsService::SECTIONS[$tab])) {
@@ -21,6 +22,7 @@ if (!isset(SettingsService::SECTIONS[$tab])) {
 $errors = [];
 $values = $settings->all();
 if (Web::isPost()) {
+    Auth::requireAdmin();
     $section = is_string($_POST['section'] ?? null) ? $_POST['section'] : '';
     if (!isset(SettingsService::SECTIONS[$section])) {
         Flash::error('Unknown settings section. Nothing was saved.');

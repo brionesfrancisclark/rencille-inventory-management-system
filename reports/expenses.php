@@ -11,7 +11,7 @@ use App\Core\Database;
 use App\Core\ReportPage;
 use App\Services\ExpenseService;
 
-Auth::requireLogin();
+Auth::requirePermission('expenses.reports');
 $db = Database::app();
 $expenses = new ExpenseService($db);
 $q = ReportPage::withMonth($_GET);

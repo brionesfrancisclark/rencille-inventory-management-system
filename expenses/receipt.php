@@ -20,6 +20,12 @@ if (!(new UserService($db))->exists() || Auth::user() === null || Auth::mustChan
     exit;
 }
 
+if (!Auth::canAny(...(isset($_GET['pending']) ? ['expenses.add', 'expenses.edit'] : ['expenses.view']))) {   // update 0004
+    http_response_code(403);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo 'No permission.';
+    exit;
+}
 if (isset($_GET['pending'])) {
     $file = ReceiptService::pendingName($_GET['pending']);   // reads the session, so before it is closed
     session_write_close();

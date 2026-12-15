@@ -13,7 +13,7 @@ use App\Core\View;
 use App\Services\ExpenseService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('expenses.view');
 $db = Database::app();
 $expenses = new ExpenseService($db);
 $budget = Money::parse((new SettingsService($db))->get('expense_monthly_budget'));
@@ -27,6 +27,6 @@ View::page('expenses/index', [
     'breakdown' => $expenses->byCategory($period === 'year' ? date('Y-01-01') : date('Y-m-01'), $today),
     'latest' => $expenses->latest(8),
     'crumbs' => [['Dashboard', 'index.php']],
-    'actions' => '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a> '
-        . '<a class="btn btn-outline-primary" href="' . e(url('reports/expenses.php')) . '"><i class="bi bi-bar-chart" aria-hidden="true"></i> Report</a>',
+    'actions' => (Auth::can('expenses.add') ? '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a> ' : '')
+        . (Auth::can('expenses.reports') ? '<a class="btn btn-outline-primary" href="' . e(url('reports/expenses.php')) . '"><i class="bi bi-bar-chart" aria-hidden="true"></i> Report</a>' : ''),
 ], 'expenses');

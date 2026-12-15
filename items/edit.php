@@ -17,7 +17,7 @@ use App\Services\ItemService;
 use App\Services\Refused;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view', 'items.edit');
 $db = Database::app();
 $items = new ItemService($db);
 $images = new ItemImageService($db);

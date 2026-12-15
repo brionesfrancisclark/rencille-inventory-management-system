@@ -9,6 +9,7 @@ use App\Core\Money;
 use App\Services\ExpenseService;
 
 $budget = $s['budget'];
+$canAdd = can('expenses.add');
 $over = $budget !== null && Money::isNegative($budget['left']);
 $used = $budget !== null && Money::toCentavos($budget['amount']) > 0
     ? (int) round(Money::toCentavos($s['month']['operating']) * 100 / Money::toCentavos($budget['amount'])) : 0;
@@ -160,7 +161,7 @@ $periods = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 
             <?php if ($latest === []): ?>
                 <div class="card-body empty-state">
                     <i class="bi bi-wallet2" aria-hidden="true"></i>
-                    <p>No expenses recorded yet — <a href="<?= e(url('expenses/create.php')) ?>">add the first one</a>.</p>
+                    <p>No expenses recorded yet<?php if ($canAdd): ?> — <a href="<?= e(url('expenses/create.php')) ?>">add the first one</a><?php endif; ?>.</p>
                 </div>
             <?php else: ?>
                 <ul class="list-group list-group-flush latest-expenses">
@@ -185,7 +186,7 @@ $periods = ['today' => 'Today', 'week' => 'This week', 'month' => 'This month', 
 
 <nav class="d-flex flex-wrap gap-2" aria-label="More about expenses">
     <a class="btn btn-outline-primary" href="<?= e(url('expenses/history.php')) ?>"><i class="bi bi-receipt" aria-hidden="true"></i> Expense History</a>
-    <a class="btn btn-outline-primary" href="<?= e(url('reports/expenses.php')) ?>"><i class="bi bi-bar-chart" aria-hidden="true"></i> Expenses report</a>
-    <a class="btn btn-outline-secondary" href="<?= e(url('expenses/categories.php')) ?>"><i class="bi bi-bookmarks" aria-hidden="true"></i> Expense categories</a>
-    <a class="btn btn-outline-secondary" href="<?= e(url('settings/index.php?tab=expenses')) ?>"><i class="bi bi-piggy-bank" aria-hidden="true"></i> Monthly budget</a>
+    <?php if (can('expenses.reports')): ?><a class="btn btn-outline-primary" href="<?= e(url('reports/expenses.php')) ?>"><i class="bi bi-bar-chart" aria-hidden="true"></i> Expenses report</a><?php endif; ?>
+    <?php if (can('expenses.categories')): ?><a class="btn btn-outline-secondary" href="<?= e(url('expenses/categories.php')) ?>"><i class="bi bi-bookmarks" aria-hidden="true"></i> Expense categories</a><?php endif; ?>
+    <?php if (App\Core\Auth::isAdmin()): ?><a class="btn btn-outline-secondary" href="<?= e(url('settings/index.php?tab=expenses')) ?>"><i class="bi bi-piggy-bank" aria-hidden="true"></i> Monthly budget</a><?php endif; ?>
 </nav>

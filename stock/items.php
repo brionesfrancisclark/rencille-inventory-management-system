@@ -24,6 +24,9 @@ if (Auth::mustChangePassword()) {
     echo json_encode(['error' => 'Choose a new password first.']);
     exit;
 }
+if (!Auth::canAny('stock_in.view', 'stock_out.view', 'stock.adjust')) {   // update 0004: the pickers of the three stock pages
+    Auth::deny(['stock_in.view', 'stock_out.view', 'stock.adjust'], true);
+}
 $q = search_text($_GET, 'q');
 $found = (new InventoryService($db))->pick($q, (new SettingsService($db))->int('low_stock_default'));
 $statusLabels = ['out' => 'Out of stock', 'low' => 'Low stock', 'ok' => 'In stock'];

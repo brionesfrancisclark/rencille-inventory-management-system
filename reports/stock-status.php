@@ -11,7 +11,7 @@ use App\Services\ItemService;
 use App\Services\ReportService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('reports.stock');
 $db = Database::app();
 $level = (new SettingsService($db))->int('low_stock_default');
 $f = ['q' => '', 'archived' => 'active'] + ItemService::filters($_GET);

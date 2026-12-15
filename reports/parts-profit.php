@@ -10,7 +10,7 @@ use App\Core\ReportPage;
 use App\Services\InventoryService;
 use App\Services\ReportService;
 
-Auth::requireLogin();
+Auth::requirePermission('reports.profit');
 $db = Database::app();
 $f = InventoryService::filters(array_diff_key(ReportPage::withMonth($_GET), ['type' => 1]));
 if (!in_array($f['reason'], InventoryService::PRICED, true)) {

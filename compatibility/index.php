@@ -11,7 +11,7 @@ use App\Core\View;
 use App\Services\CompatibilityService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('compat.view');
 $db = Database::app();
 $compat = new CompatibilityService($db);
 $lowDefault = (new SettingsService($db))->int('low_stock_default');

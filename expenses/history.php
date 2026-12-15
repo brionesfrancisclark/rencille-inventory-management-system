@@ -13,7 +13,7 @@ use App\Core\View;
 use App\Services\ExpenseService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('expenses.view');
 $db = Database::app();
 $expenses = new ExpenseService($db);
 $f = ExpenseService::filters($_GET);
@@ -24,6 +24,6 @@ View::page('expenses/history', [
     'categories' => $expenses->categories(),
     'business' => (new SettingsService($db))->get('business_name'),
     'crumbs' => [['Dashboard', 'index.php'], ['Expenses', 'expenses/index.php']],
-    'actions' => '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a> '
-        . '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>',
+    'actions' => (Auth::can('expenses.add') ? '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a> ' : '')
+        . (Auth::can('reports.print') ? '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>' : ''),
 ], 'expense-history');

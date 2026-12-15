@@ -4,7 +4,9 @@
  * $levelIsDefault, $movements (the latest movements), $moveCount (all movements), $prices (the latest price rows), $priceCount
  * (all price rows), $canDelete, $justAdded, $onCatalog (is the item shown on the retail page for customers);
  * $compat (cellphone parts: links, blocker, find, found, suggest, brands; null otherwise).
- * Capital price, profit and total capital value are shown here only: this page needs the administrator's login.
+ * Capital price, profit and total capital value are shown here only: this page needs a login.
+ * Update 0004: money figures show only with View Capital Cost / View Retail Price / View Profit Information; each button only
+ * with its permission; $movements / $prices are null without View Movement History / View Price History (tab left out).
  */
 use App\Core\Money;
 use App\Services\InventoryService;
@@ -19,6 +21,9 @@ $moveLabels = InventoryService::TYPES;
 $sourceLabels = App\Services\PriceService::SOURCES;
 $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
 $imageSrc = ItemImageService::src($item);
+$cap = can('capital.view');
+$ret = can('retail_price.view');
+$pro = can('profit.view');
 ?>
 <div class="item-head mb-3">
     <div class="item-meta">
@@ -28,17 +33,28 @@ $imageSrc = ItemImageService::src($item);
     </div>
     <div class="item-actions" role="group" aria-label="Item actions">
         <?php if (!$archived): ?>
+            <?php if (can('stock_in.view')): ?>
             <a class="btn btn-outline-primary btn-sm" href="<?= e(url('stock/in.php?item=' . $item['id'])) ?>"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Stock in</a>
-            <?php if ($qty > 0): ?>
+            <?php endif; ?>
+            <?php if (!can('stock_out.view')): ?>
+            <?php elseif ($qty > 0): ?>
                 <a class="btn btn-outline-primary btn-sm" href="<?= e(url('stock/out.php?item=' . $item['id'])) ?>"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Stock out</a>
             <?php else: ?>
                 <button type="button" class="btn btn-outline-primary btn-sm" disabled title="Nothing on hand to stock out"><i class="bi bi-box-arrow-up" aria-hidden="true"></i> Stock out</button>
             <?php endif; ?>
+            <?php if (can('stock.adjust')): ?>
             <a class="btn btn-outline-primary btn-sm" href="<?= e(url('stock/adjust.php?item=' . $item['id'])) ?>"><i class="bi bi-sliders" aria-hidden="true"></i> Adjust</a>
+            <?php endif; ?>
+            <?php if (can('prices.change_retail')): ?>
             <a class="btn btn-outline-primary btn-sm" href="<?= e(url('items/price.php?id=' . $item['id'])) ?>"><i class="bi bi-tag" aria-hidden="true"></i> Change price</a>
+            <?php endif; ?>
+            <?php if (can('items.edit')): ?>
             <a class="btn btn-primary btn-sm" href="<?= e(url('items/edit.php?id=' . $item['id'])) ?>"><i class="bi bi-pencil" aria-hidden="true"></i> Edit</a>
+            <?php endif; ?>
+            <?php if (can('items.archive')): ?>
             <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('items/archive.php?id=' . $item['id'])) ?>"><i class="bi bi-archive" aria-hidden="true"></i> Archive</a>
-        <?php else: ?>
+            <?php endif; ?>
+        <?php elseif (can('items.archive')): ?>
             <form method="post" action="<?= e(url('items/restore.php')) ?>" class="d-inline" data-once>
                 <?= csrf_field() ?>
                 <input type="hidden" name="id" value="<?= e($item['id']) ?>">
@@ -48,7 +64,7 @@ $imageSrc = ItemImageService::src($item);
         <?php if ($canDelete): ?>
             <a class="btn btn-outline-danger btn-sm" href="<?= e(url('items/delete.php?id=' . $item['id'])) ?>"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a>
         <?php endif; ?>
-        <?php if ($onCatalog): ?>
+        <?php if ($onCatalog && can('retail.view')): ?>
             <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('catalog/item.php?id=' . $item['id'])) ?>" target="_blank" rel="noopener"><i class="bi bi-shop-window" aria-hidden="true"></i> Retail page<span class="visually-hidden"> (opens in a new tab)</span></a>
         <?php endif; ?>
     </div>
@@ -63,13 +79,14 @@ $imageSrc = ItemImageService::src($item);
 
 <section aria-label="Figures" class="row g-3 mb-3">
     <?php
-    $cards = [
+    $cards = array_values(array_filter([
         ['On hand', number_format($qty) . ' ' . $item['unit'], 'bi-stack', 'Low-stock level ' . $level . ($levelIsDefault ? ' (default)' : '')],
-        ['Capital price', peso($item['capital_price']), 'bi-safe', 'Cost of one unit (puhunan)'],
-        ['Retail price', peso($item['retail_price']), 'bi-tags', 'Selling price of one unit'],
-        ['Profit per unit', peso($profit), 'bi-graph-up-arrow', Money::isNegative($profit) ? 'Retail is below capital' : 'Retail minus capital'],
-        ['Total capital value', peso(Money::times((string) $item['capital_price'], $qty)), 'bi-cash-stack', 'Retail value ' . peso(Money::times((string) $item['retail_price'], $qty))],
-    ];
+        $cap ? ['Capital price', peso($item['capital_price']), 'bi-safe', 'Cost of one unit (puhunan)'] : null,
+        $ret ? ['Retail price', peso($item['retail_price']), 'bi-tags', 'Selling price of one unit'] : null,
+        $pro ? ['Profit per unit', peso($profit), 'bi-graph-up-arrow', Money::isNegative($profit) ? 'Retail is below capital' : 'Retail minus capital'] : null,
+        $cap ? ['Total capital value', peso(Money::times((string) $item['capital_price'], $qty)), 'bi-cash-stack', $ret ? 'Retail value ' . peso(Money::times((string) $item['retail_price'], $qty)) : 'On hand × capital price']
+            : ($ret ? ['Total retail value', peso(Money::times((string) $item['retail_price'], $qty)), 'bi-cash-stack', 'On hand × retail price'] : null),
+    ]));
     ?>
     <?php foreach ($cards as $i => [$label, $value, $icon, $hint]): ?>
         <div class="col-6 col-md-4 col-xxl<?= $i === 4 ? ' col-12' : '' ?>">
@@ -104,7 +121,7 @@ $imageSrc = ItemImageService::src($item);
                             <a href="<?= e($item['image_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-break"><?= e(mb_strimwidth($item['image_url'], 0, 70, '…')) ?></a>
                             <span class="d-block">It shows only while this computer is online.</span>
                         <?php else: ?>
-                            No picture yet<?= $archived ? '.' : ' — <a href="' . e(url('items/edit.php?id=' . $item['id'])) . '#image-title">add one</a>.' ?>
+                            No picture yet<?= $archived || !can('items.edit') ? '.' : ' — <a href="' . e(url('items/edit.php?id=' . $item['id'])) . '#image-title">add one</a>.' ?>
                         <?php endif; ?>
                     </p>
                 </div>
@@ -147,11 +164,11 @@ $imageSrc = ItemImageService::src($item);
                                 <?php $pair = $l['brand_name'] . ' ' . $l['name']; ?>
                                 <li class="compat-row">
                                     <div class="compat-model">
-                                        <a class="item-link" href="<?= e(url('compatibility/index.php?model=' . $l['model_id'])) ?>"><span class="model-brand"><?= e($l['brand_name']) ?></span> <?= e($l['name']) ?></a>
+                                        <?php if (can('compat.view')): ?><a class="item-link" href="<?= e(url('compatibility/index.php?model=' . $l['model_id'])) ?>"><span class="model-brand"><?= e($l['brand_name']) ?></span> <?= e($l['name']) ?></a><?php else: ?><span class="item-link"><span class="model-brand"><?= e($l['brand_name']) ?></span> <?= e($l['name']) ?></span><?php endif; ?>
                                         <?php if ($l['other_names'] !== null): ?><span class="cell-note"><?= e($l['other_names']) ?></span><?php endif; ?>
                                         <?php if ($l['notes'] !== null): ?><span class="cell-note link-note"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <?= e($l['notes']) ?></span><?php endif; ?>
                                     </div>
-                                    <?php if ($compat['blocker'] === null): ?>
+                                    <?php if ($compat['blocker'] === null && $compat['manage']): ?>
                                         <div class="compat-actions">
                                             <a class="btn btn-sm btn-icon" href="<?= e(url('compatibility/link.php?do=edit&' . $pairQs((int) $l['model_id']))) ?>" title="Edit the note for <?= e($pair) ?>" aria-label="Edit the note for <?= e($pair) ?>"><i class="bi bi-chat-left-text" aria-hidden="true"></i></a>
                                             <a class="btn btn-sm btn-icon" href="<?= e(url('compatibility/link.php?do=remove&' . $pairQs((int) $l['model_id']))) ?>" title="Remove <?= e($pair) ?>" aria-label="Remove <?= e($pair) ?>"><i class="bi bi-x-lg" aria-hidden="true"></i></a>
@@ -164,7 +181,7 @@ $imageSrc = ItemImageService::src($item);
 
                     <?php if ($compat['blocker'] !== null): ?>
                         <p class="small text-body-secondary mb-0"><i class="bi bi-archive" aria-hidden="true"></i> <?= e($compat['blocker']) ?></p>
-                    <?php else: ?>
+                    <?php elseif ($compat['manage']): ?>
                         <?php if ($compat['suggest'] !== []): ?>
                             <div class="compat-suggest mb-3">
                                 <h3 class="sub-title" id="suggest-title">Named in this part — not registered</h3>
@@ -194,7 +211,7 @@ $imageSrc = ItemImageService::src($item);
                 <div class="card-header"><h2 class="card-title" id="specs-title"><i class="bi bi-cpu" aria-hidden="true"></i> Specifications</h2></div>
                 <div class="card-body">
                     <?php if ($item['specifications'] === null && $item['compatibility_notes'] === null): ?>
-                        <p class="text-body-secondary mb-0">No specifications recorded<?= $archived ? '.' : ' — <a href="' . e(url('items/edit.php?id=' . $item['id'])) . '">add them</a>.' ?></p>
+                        <p class="text-body-secondary mb-0">No specifications recorded<?= $archived || !can('items.edit') ? '.' : ' — <a href="' . e(url('items/edit.php?id=' . $item['id'])) . '">add them</a>.' ?></p>
                     <?php endif; ?>
                     <?php if ($item['specifications'] !== null): ?>
                         <p class="text-pre"><?= e($item['specifications']) ?></p>
@@ -209,22 +226,29 @@ $imageSrc = ItemImageService::src($item);
     <?php endif; ?>
 </div>
 
+<?php if ($movements !== null || $prices !== null): ?>
+<?php $firstPane = $movements !== null ? 'moves' : 'prices'; ?>
 <section class="card history-tabs" aria-label="History">
     <div class="card-header">
         <ul class="nav nav-tabs card-header-tabs js-only" role="tablist" hidden>
+            <?php if ($movements !== null): ?>
             <li class="nav-item" role="presentation">
                 <button class="nav-link active" id="tab-moves" data-bs-toggle="tab" data-bs-target="#pane-moves" type="button" role="tab" aria-controls="pane-moves" aria-selected="true">
                     <i class="bi bi-clock-history" aria-hidden="true"></i> Movements <span class="badge text-bg-secondary"><?= e(number_format($moveCount)) ?></span>
                 </button>
             </li>
+            <?php endif; ?>
+            <?php if ($prices !== null): ?>
             <li class="nav-item" role="presentation">
-                <button class="nav-link" id="tab-prices" data-bs-toggle="tab" data-bs-target="#pane-prices" type="button" role="tab" aria-controls="pane-prices" aria-selected="false">
+                <button class="nav-link<?= $firstPane === 'prices' ? ' active' : '' ?>" id="tab-prices" data-bs-toggle="tab" data-bs-target="#pane-prices" type="button" role="tab" aria-controls="pane-prices" aria-selected="<?= $firstPane === 'prices' ? 'true' : 'false' ?>">
                     <i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Price history <span class="badge text-bg-secondary"><?= e($priceCount) ?></span>
                 </button>
             </li>
+            <?php endif; ?>
         </ul>
     </div>
     <div class="tab-content">
+        <?php if ($movements !== null): ?>
         <div class="tab-pane active" id="pane-moves" role="tabpanel" aria-labelledby="tab-moves" tabindex="0">
             <h2 class="card-title pane-title"><i class="bi bi-clock-history" aria-hidden="true"></i> Movements</h2>
             <?php if ($movements === []): ?>
@@ -235,21 +259,21 @@ $imageSrc = ItemImageService::src($item);
             <?php else: ?>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
-                        <thead><tr><th scope="col">Movement</th><th scope="col" class="text-end">Change</th><th scope="col" class="text-end d-none d-sm-table-cell">Before</th><th scope="col" class="text-end">After</th><th scope="col" class="text-end d-none d-sm-table-cell">Unit cost</th><th scope="col" class="text-end d-none d-lg-table-cell">Price charged</th><th scope="col" class="d-none d-md-table-cell">By</th></tr></thead>
+                        <thead><tr><th scope="col">Movement</th><th scope="col" class="text-end">Change</th><th scope="col" class="text-end d-none d-sm-table-cell">Before</th><th scope="col" class="text-end">After</th><?php if ($cap): ?><th scope="col" class="text-end d-none d-sm-table-cell">Unit cost</th><?php endif; ?><?php if ($ret): ?><th scope="col" class="text-end d-none d-lg-table-cell">Price charged</th><?php endif; ?><th scope="col" class="d-none d-md-table-cell">By</th></tr></thead>
                         <tbody>
                         <?php foreach ($movements as $m): ?>
                             <?php $chg = (int) $m['quantity_change']; ?>
                             <tr>
                                 <td><?= e($moveLabels[$m['movement_type']] ?? $m['movement_type']) ?>
                                     <span class="cell-note"><?= e(mb_strtolower(InventoryService::reasonLabel($m['reason']))) ?> · <?= e(date('M j, Y', strtotime($m['movement_date']))) ?></span>
-                                    <?php if ($m['unit_price'] !== null): ?><span class="cell-note d-lg-none">charged <?= e(peso($m['unit_price'])) ?></span><?php endif; ?>
+                                    <?php if ($ret && $m['unit_price'] !== null): ?><span class="cell-note d-lg-none">charged <?= e(peso($m['unit_price'])) ?></span><?php endif; ?>
                                     <?php if ($m['reference'] !== null): ?><span class="cell-note"><i class="bi bi-hash" aria-hidden="true"></i><?= e($m['reference']) ?></span><?php endif; ?>
                                     <?php if ($m['notes'] !== null): ?><span class="cell-note price-note"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <?= e($m['notes']) ?></span><?php endif; ?></td>
                                 <td class="text-end text-nowrap <?= $chg < 0 ? 'qty-minus' : 'qty-plus' ?>"><?= e(($chg > 0 ? '+' : Money::MINUS) . number_format(abs($chg))) ?></td>
                                 <td class="text-end d-none d-sm-table-cell"><?= e(number_format((int) $m['quantity_before'])) ?></td>
                                 <td class="text-end"><?= e(number_format((int) $m['quantity_after'])) ?></td>
-                                <td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($m['unit_cost'])) ?></td>
-                                <td class="text-end text-nowrap d-none d-lg-table-cell"><?= $m['unit_price'] === null ? '<span class="text-body-secondary">—</span>' : e(peso($m['unit_price'])) ?></td>
+                                <?php if ($cap): ?><td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($m['unit_cost'])) ?></td><?php endif; ?>
+                                <?php if ($ret): ?><td class="text-end text-nowrap d-none d-lg-table-cell"><?= $m['unit_price'] === null ? '<span class="text-body-secondary">—</span>' : e(peso($m['unit_price'])) ?></td><?php endif; ?>
                                 <td class="d-none d-md-table-cell"><?= e($m['user_name']) ?></td>
                             </tr>
                         <?php endforeach; ?>
@@ -264,20 +288,22 @@ $imageSrc = ItemImageService::src($item);
                 </div>
             <?php endif; ?>
         </div>
-        <div class="tab-pane" id="pane-prices" role="tabpanel" aria-labelledby="tab-prices" tabindex="0">
+        <?php endif; ?>
+        <?php if ($prices !== null): ?>
+        <div class="tab-pane<?= $firstPane === 'prices' ? ' active' : '' ?>" id="pane-prices" role="tabpanel" aria-labelledby="tab-prices" tabindex="0">
             <h2 class="card-title pane-title"><i class="bi bi-graph-up-arrow" aria-hidden="true"></i> Price history</h2>
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
-                    <thead><tr><th scope="col">Change</th><th scope="col" class="text-end d-none d-sm-table-cell">Capital</th><th scope="col" class="text-end">Retail</th><th scope="col" class="text-end">Profit/unit</th><th scope="col" class="d-none d-md-table-cell">By</th></tr></thead>
+                    <thead><tr><th scope="col">Change</th><?php if ($cap): ?><th scope="col" class="text-end d-none d-sm-table-cell">Capital</th><?php endif; ?><?php if ($ret): ?><th scope="col" class="text-end">Retail</th><?php endif; ?><?php if ($pro): ?><th scope="col" class="text-end">Profit/unit</th><?php endif; ?><th scope="col" class="d-none d-md-table-cell">By</th></tr></thead>
                     <tbody>
                     <?php foreach ($prices as $p): ?>
                         <tr>
                             <td><?= e($sourceLabels[$p['source']] ?? $p['source']) ?><span class="cell-note"><?= e($when($p['changed_at'])) ?></span>
-                                <span class="cell-note d-sm-none">Capital <?= price_pair($p['old_capital_price'], $p['new_capital_price'], true) ?></span>
+                                <?php if ($cap): ?><span class="cell-note d-sm-none">Capital <?= price_pair($p['old_capital_price'], $p['new_capital_price'], true) ?></span><?php endif; ?>
                                 <?php if ($p['notes'] !== null): ?><span class="cell-note price-note"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <?= e($p['notes']) ?></span><?php endif; ?></td>
-                            <td class="text-end d-none d-sm-table-cell"><?= price_pair($p['old_capital_price'], $p['new_capital_price']) ?></td>
-                            <td class="text-end"><?= price_pair($p['old_retail_price'], $p['new_retail_price']) ?></td>
-                            <td class="text-end"><?= price_pair($p['old_profit'], (string) $p['new_profit']) ?></td>
+                            <?php if ($cap): ?><td class="text-end d-none d-sm-table-cell"><?= price_pair($p['old_capital_price'], $p['new_capital_price']) ?></td><?php endif; ?>
+                            <?php if ($ret): ?><td class="text-end"><?= price_pair($p['old_retail_price'], $p['new_retail_price']) ?></td><?php endif; ?>
+                            <?php if ($pro): ?><td class="text-end"><?= price_pair($p['old_profit'], (string) $p['new_profit']) ?></td><?php endif; ?>
                             <td class="d-none d-md-table-cell"><?= e($p['user_name']) ?></td>
                         </tr>
                     <?php endforeach; ?>
@@ -289,5 +315,7 @@ $imageSrc = ItemImageService::src($item);
                 <a href="<?= e(url('prices/history.php?item=' . $item['id'])) ?>">Full price history of this item</a>
             </div>
         </div>
+        <?php endif; ?>
     </div>
 </section>
+<?php endif; ?>

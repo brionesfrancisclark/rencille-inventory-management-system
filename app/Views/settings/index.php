@@ -1,8 +1,9 @@
 <?php
 /**
  * Settings tabs for system settings (docs/PLAN.md M17). Expects: $tab (business|inventory|security|backup|catalog|expenses),
- * $values (current or submitted values), $errors.
+ * $values (current or submitted values), $errors. Staff see the values without a Save button (update 0004).
  */
+$readOnly = !App\Core\Auth::isAdmin();
 $help = [
     'business' => 'Shown on the header of every printed report.',
     'inventory' => 'Items without their own low-stock level use this one. An item is "low" when its quantity is above 0 and at or below its level.',
@@ -18,9 +19,13 @@ $help = [
 <div class="card settings-card">
     <div class="card-body">
         <p class="text-body-secondary"><?= e($help[$tab]) ?></p>
+        <?php if ($readOnly): ?>
+            <p class="alert alert-info" role="note"><i class="bi bi-lock" aria-hidden="true"></i> You can see these settings, but only the administrator can change them.</p>
+        <?php endif; ?>
         <form method="post" action="<?= e(url('settings/index.php?tab=' . $tab)) ?>" novalidate data-once>
             <?= csrf_field() ?>
             <input type="hidden" name="section" value="<?= e($tab) ?>">
+            <fieldset<?= $readOnly ? ' disabled' : '' ?>>
             <?php foreach (App\Services\SettingsService::SECTIONS[$tab] as $key => [$label, $kind, $min, $max]): ?>
                 <div class="mb-3">
                     <?php if ($kind === 'bool'): ?>
@@ -57,10 +62,13 @@ $help = [
             <?php if ($tab === 'backup'): ?>
                 <p class="small text-body-secondary">
                     Last backup: <?= ($values['last_backup_at'] ?? '') === '' ? 'none yet' : e($values['last_backup_at']) ?>.
-                    Backups are made on the <a href="<?= e(url('backup/index.php')) ?>">Backup &amp; Restore</a> page.
+                    Backups are made on the <?php if (can('backup.view')): ?><a href="<?= e(url('backup/index.php')) ?>">Backup &amp; Restore</a><?php else: ?>Backup &amp; Restore<?php endif; ?> page.
                 </p>
             <?php endif; ?>
-            <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
+            </fieldset>
+            <?php if (!$readOnly): ?>
+                <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
+            <?php endif; ?>
         </form>
     </div>
 </div>

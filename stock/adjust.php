@@ -19,7 +19,7 @@ use App\Core\Web;
 use App\Services\InventoryService;
 use App\Services\Refused;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('stock.adjust');
 $db = Database::app();
 $id = request_id(Web::isPost() ? $_POST : $_GET, 'item');
 if ($id === 0) {
@@ -70,14 +70,14 @@ if (Web::isPost()) {
             $res = (new InventoryService($db))->adjust($id, $d, $token, (int) $user['id']);
             if ($res['duplicate']) {
                 Flash::info(StockPage::alreadySaved($res['movement']));
-                Web::redirect('items/view.php?id=' . $res['movement']['item_id']);
+                Web::redirect(StockPage::itemOr((int) $res['movement']['item_id'], 'stock/adjust.php'));
             }
             $text = "Adjustment saved: {$item['item_code']} \"{$item['name']}\" " . ($res['change'] > 0 ? '+' : Money::MINUS) . number_format(abs($res['change']))
                 . " {$item['unit']}, " . mb_strtolower(InventoryService::reasonLabel($d['reason'])) . ' (' . number_format($res['before']) . ' → '
                 . number_format($res['after']) . ' on hand).';
             $alert = StockPage::alertAfter($res['after'], $item['level']);
             $alert === null ? Flash::success($text) : Flash::warning($text . ' ' . $alert);
-            Web::redirect('items/view.php?id=' . $id);
+            Web::redirect(StockPage::itemOr($id, 'stock/adjust.php'));
         } catch (Refused $r) {
             $item = StockPage::item($db, 'adjust', $id);   // the figures as they are now; gone or archived: leaves the page
             $formError = $r->getMessage();

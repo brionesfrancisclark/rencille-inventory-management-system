@@ -8,6 +8,8 @@ use App\Services\ExpenseService;
 use App\Services\ReceiptService;
 
 $pager = $r['pager'];
+$canEdit = can('expenses.edit');
+$canVoid = can('expenses.void');
 $t = $r['totals'];
 $defaults = ExpenseService::filters([]);
 $base = array_filter($f, static fn ($v, $k) => !in_array($k, ['page', 'notice'], true) && $v !== $defaults[$k], ARRAY_FILTER_USE_BOTH);
@@ -175,7 +177,7 @@ $groups = ['operating' => 'Business operating expenses', 'withdrawal' => 'Ownerâ
             <?php if ($filtered): ?>
                 <p>No expenses match these filters. <a href="<?= e(url('expenses/history.php')) ?>">Show all</a></p>
             <?php else: ?>
-                <p>No expenses recorded yet â€” <a href="<?= e(url('expenses/create.php')) ?>">add the first one</a>.</p>
+                <p>No expenses recorded yet<?php if (can('expenses.add')): ?> â€” <a href="<?= e(url('expenses/create.php')) ?>">add the first one</a><?php endif; ?>.</p>
             <?php endif; ?>
         </div>
     <?php else: ?>
@@ -224,8 +226,10 @@ $groups = ['operating' => 'Business operating expenses', 'withdrawal' => 'Ownerâ
                         </td>
                         <td class="text-end text-nowrap print-hide">
                             <a class="btn btn-sm btn-icon" href="<?= e(url('expenses/view.php?id=' . $x['id'])) ?>" title="View <?= e($x['title']) ?>" aria-label="View <?= e($x['title']) ?>"><i class="bi bi-eye" aria-hidden="true"></i></a>
-                            <?php if (!$void): ?>
+                            <?php if (!$void && $canEdit): ?>
                                 <a class="btn btn-sm btn-icon" href="<?= e(url('expenses/edit.php?id=' . $x['id'])) ?>" title="Edit <?= e($x['title']) ?>" aria-label="Edit <?= e($x['title']) ?>"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                            <?php endif; ?>
+                            <?php if (!$void && $canVoid): ?>
                                 <a class="btn btn-sm btn-icon" href="<?= e(url('expenses/void.php?id=' . $x['id'])) ?>" title="Void <?= e($x['title']) ?>" aria-label="Void <?= e($x['title']) ?>"><i class="bi bi-x-circle" aria-hidden="true"></i></a>
                             <?php endif; ?>
                         </td>

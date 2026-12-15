@@ -14,7 +14,7 @@ use App\Core\Web;
 use App\Services\CategoryService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requireAdmin();
 $cats = new CategoryService(Database::app());
 $src = Web::isPost() ? $_POST : $_GET;
 $isCategory = request_id($src, 'category') > 0;

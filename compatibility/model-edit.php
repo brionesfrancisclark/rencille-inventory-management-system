@@ -14,7 +14,7 @@ use App\Core\Web;
 use App\Services\CompatibilityService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('compat.view', 'compat.models');
 $compat = new CompatibilityService(Database::app());
 $id = request_id($_GET, 'id');
 $model = null;

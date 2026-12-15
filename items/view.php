@@ -16,7 +16,7 @@ use App\Services\ItemService;
 use App\Services\PriceService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view');
 $db = Database::app();
 $items = new ItemService($db);
 $id = request_id($_GET, 'id');
@@ -30,11 +30,14 @@ if ($item['detail_type'] === 'phone_compatibility') {   // Phase 5: the Compatib
     $cs = new CompatibilityService($db);
     $blocker = CompatibilityService::linkBlocker($item);
     $find = $blocker === null ? search_text($_GET, 'find') : '';
+    $manage = Auth::can('compat.links');   // update 0004: registering and removing models needs Manage Item Compatibility
+    $find = $manage ? $find : '';
     $compat = [
+        'manage' => $manage,
         'links' => $cs->linksOfItem($id), 'blocker' => $blocker, 'find' => $find,
         'found' => $find !== '' ? $cs->searchModels($find, null, CompatibilityService::PICK_LIMIT, $id) : null,
-        'suggest' => $blocker === null ? $cs->unregisteredForItem($item) : [],
-        'brands' => $blocker === null ? $cs->brands() : [],
+        'suggest' => $blocker === null && $manage ? $cs->unregisteredForItem($item) : [],
+        'brands' => $blocker === null && $manage ? $cs->brands() : [],
     ];
 }
 View::page('items/view', [
@@ -42,14 +45,14 @@ View::page('items/view', [
     'item' => $item,
     'level' => $item['low_stock_level'] !== null ? (int) $item['low_stock_level'] : $lowDefault,
     'levelIsDefault' => $item['low_stock_level'] === null,
-    'movements' => ($inv = new InventoryService($db))->recentForItem($id),
-    'moveCount' => $inv->countForItem($id),
-    'prices' => ($ps = new PriceService($db))->recentForItem($id),
-    'priceCount' => $ps->countForItem($id),
-    'canDelete' => $items->deleteBlocker($id) === null,
+    'movements' => Auth::can('movements.view') ? ($inv = new InventoryService($db))->recentForItem($id) : null,   // update 0004
+    'moveCount' => Auth::can('movements.view') ? $inv->countForItem($id) : 0,
+    'prices' => Auth::can('prices.history') ? ($ps = new PriceService($db))->recentForItem($id) : null,
+    'priceCount' => Auth::can('prices.history') ? $ps->countForItem($id) : 0,
+    'canDelete' => Auth::can('items.delete') && $items->deleteBlocker($id) === null,
     'justAdded' => isset($_GET['added']),
     'compat' => $compat,
     'onCatalog' => (int) $item['is_archived'] === 0 && (new CatalogService($db))->enabled(),
-    'scripts' => $compat !== null ? ['js/compatibility.js'] : [],
+    'scripts' => $compat !== null && $compat['manage'] ? ['js/compatibility.js'] : [],
     'crumbs' => [['Dashboard', 'index.php'], ['All Items', 'items/index.php']],
 ], 'items');

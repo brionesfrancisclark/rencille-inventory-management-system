@@ -17,12 +17,12 @@ $last = null;
                     <tbody>
                     <?php foreach ($models['rows'] as $i): ?>
                         <?php if ($last !== $i['model_id']): $last = $i['model_id']; ?>
-                            <tr class="report-group"><th scope="colgroup" colspan="5"><a class="item-link" href="<?= e(url('compatibility/index.php?model=' . $i['model_id'])) ?>"><?= e($i['brand_name'] . ' ' . $i['model_name']) ?></a><?php if ($i['other_names'] !== null): ?> <span class="cell-note d-inline"><?= e($i['other_names']) ?></span><?php endif; ?></th></tr>
+                            <tr class="report-group"><th scope="colgroup" colspan="5"><?php if (can('compat.view')): ?><a class="item-link" href="<?= e(url('compatibility/index.php?model=' . $i['model_id'])) ?>"><?= e($i['brand_name'] . ' ' . $i['model_name']) ?></a><?php else: ?><?= e($i['brand_name'] . ' ' . $i['model_name']) ?><?php endif; ?><?php if ($i['other_names'] !== null): ?> <span class="cell-note d-inline"><?= e($i['other_names']) ?></span><?php endif; ?></th></tr>
                         <?php endif; ?>
                         <?php if ($i['item_id'] === null): ?>
                             <tr><td colspan="5" class="report-sub text-body-secondary">No part registered yet.</td></tr>
                         <?php else: ?>
-                            <tr><td class="report-sub"><span class="item-code"><?= e($i['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $i['item_id'])) ?>"><?= e($i['name']) ?></a>
+                            <tr><td class="report-sub"><span class="item-code"><?= e($i['item_code']) ?></span> <?= item_link($i['item_id'], $i['name']) ?>
                                     <span class="cell-note d-md-none print-hide"><?= e($i['subcategory_name']) ?></span><?php if ($i['notes'] !== null): ?><span class="cell-note d-lg-none print-hide"><?= e($i['notes']) ?></span><?php endif; ?><span class="d-sm-none print-hide"><?= $status($i) ?></span></td>
                                 <td class="d-none d-md-table-cell print-cell"><?= e($i['subcategory_name']) ?></td><td class="text-end text-nowrap"><?= e(number_format((int) $i['quantity'])) ?> <?= e($i['unit']) ?></td>
                                 <td class="d-none d-sm-table-cell print-cell"><?= $status($i) ?></td><td class="d-none d-lg-table-cell print-cell note-cell"><?= e($i['notes'] ?? '') ?></td></tr>
@@ -46,7 +46,7 @@ $last = null;
                     <thead><tr><th scope="col">Item</th><th scope="col" class="d-none d-md-table-cell print-cell">Subcategory</th><th scope="col" class="text-end">On hand</th><th scope="col" class="d-none d-sm-table-cell print-cell">Status</th></tr></thead>
                     <tbody>
                     <?php foreach ($without['rows'] as $i): ?>
-                        <tr><td><span class="item-code"><?= e($i['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a><span class="cell-note d-md-none print-hide"><?= e($i['subcategory_name']) ?></span></td>
+                        <tr><td><span class="item-code"><?= e($i['item_code']) ?></span> <?= item_link($i['id'], $i['name']) ?><span class="cell-note d-md-none print-hide"><?= e($i['subcategory_name']) ?></span></td>
                             <td class="d-none d-md-table-cell print-cell"><?= e($i['subcategory_name']) ?></td><td class="text-end text-nowrap"><?= e(number_format((int) $i['quantity'])) ?> <?= e($i['unit']) ?></td><td class="d-none d-sm-table-cell print-cell"><?= $status($i) ?></td></tr>
                     <?php endforeach; ?>
                     </tbody>

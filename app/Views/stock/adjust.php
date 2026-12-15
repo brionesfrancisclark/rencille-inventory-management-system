@@ -99,6 +99,6 @@ $input = static function (string $field, string $label, array $attrs, string $he
 
     <div class="d-flex flex-wrap gap-2 mt-3">
         <button class="btn btn-primary" type="submit"><i class="bi bi-eye" aria-hidden="true"></i> Review adjustment</button>
-        <a class="btn btn-outline-secondary" href="<?= e(url('items/view.php?id=' . $item['id'])) ?>">Cancel</a>
+        <a class="btn btn-outline-secondary" href="<?= e(url(can('items.view') ? 'items/view.php?id=' . $item['id'] : 'stock/adjust.php')) ?>">Cancel</a>
     </div>
 </form>

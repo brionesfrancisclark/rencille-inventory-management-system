@@ -16,7 +16,7 @@ use App\Core\Web;
 use App\Services\ExpenseService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('expenses.categories');
 $expenses = new ExpenseService(Database::app());
 $values = ['name' => '', 'kind' => 'operating'];
 $errors = [];
@@ -78,5 +78,5 @@ View::page('expenses/categories', [
     'title' => 'Expense Categories',
     'categories' => $expenses->categories(), 'values' => $values, 'errors' => $errors,
     'crumbs' => [['Dashboard', 'index.php'], ['Expenses', 'expenses/index.php']],
-    'actions' => '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a>',
+    'actions' => Auth::can('expenses.add') ? '<a class="btn btn-primary" href="' . e(url('expenses/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add expense</a>' : '',
 ], 'expense-categories');

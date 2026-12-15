@@ -10,7 +10,7 @@ use App\Core\ReportPage;
 use App\Services\ItemService;
 use App\Services\ReportService;
 
-Auth::requireLogin();
+Auth::requirePermission('reports.valuation');
 $db = Database::app();
 $f = ['q' => '', 'archived' => 'active', 'status' => ''] + ItemService::filters($_GET);
 $r = (new ReportService($db))->valuationByCategory($f, 0);

@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 // Staff mode or Customer view on the retail page (POST only). Customer view hides the stock on hand and the Stock Out
 // buttons in this login session, for a screen a customer can see; the login itself stays as it is (log out to end it).
-// Back to staff mode needs the administrator's login (checked here, on the server).
+// Back to staff mode needs a login with View Retail Page (the administrator, or staff given it; checked here, on the server).
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Auth;
@@ -16,7 +16,7 @@ if (!Web::isPost()) {
 }
 $back = RetailStockService::returnTo($_POST['return'] ?? null);
 if (($_POST['mode'] ?? '') === 'staff') {
-    Auth::requireLogin();
+    Auth::requirePermission('retail.view');
     RetailStockService::setCustomerView(false);
     Flash::info('Staff mode: stock on hand and the Stock Out buttons are shown again.');
 } else {

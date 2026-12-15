@@ -9,7 +9,7 @@ use App\Core\Database;
 use App\Core\View;
 use App\Services\DataCheckService;
 
-Auth::requireLogin();
+Auth::requirePermission('settings.view');
 View::page('settings/check', [
     'title' => 'Check data', 'r' => (new DataCheckService(Database::app()))->run(),
     'crumbs' => [['Dashboard', 'index.php'], ['Settings', 'settings/index.php']],

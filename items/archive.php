@@ -12,7 +12,7 @@ use App\Core\Web;
 use App\Services\ItemService;
 use App\Services\Refused;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view', 'items.archive');
 $items = new ItemService(Database::app());
 $id = request_id(Web::isPost() ? $_POST : $_GET, 'id');
 

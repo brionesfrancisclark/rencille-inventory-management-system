@@ -3,8 +3,14 @@
  * All Items (docs/PLAN.md Section 10): filter bar, table, totals of the filtered list, pages.
  * Each row shows the item's picture (or the placeholder) and its total capital value (on hand x capital price).
  * A search also says why each item matched (M13). Expects: $f (ItemService::filters), $r (ItemService::search), $cats (CategoryService::filterChoices).
+ * Update 0004: capital, retail and profit columns, totals and sorts show only with View Capital Cost, View Retail Price and
+ * View Profit Information; the action buttons only with their permissions.
  */
 use App\Services\ItemService;
+
+$cap = can('capital.view');
+$ret = can('retail_price.view');
+$pro = can('profit.view');
 
 $pager = $r['pager'];
 $defaults = ItemService::filters([]);
@@ -73,6 +79,7 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                 <div class="input-group">
                     <select class="form-select" id="f-sort" name="sort">
                         <?php foreach (ItemService::SORTS as $k => [$label]): ?>
+                            <?php if (isset(ItemService::SORT_NEEDS[$k]) && !can(ItemService::SORT_NEEDS[$k])) { continue; } ?>
                             <option value="<?= e($k) ?>"<?= $f['sort'] === $k ? ' selected' : '' ?>><?= e($label) ?></option>
                         <?php endforeach; ?>
                     </select>
@@ -118,7 +125,7 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                     <?php if ($f['q'] !== ''): ?>Nothing was found for “<?= e($f['q']) ?>”: every word must be in the item or in a phone model registered for it. Try fewer or shorter words.<?php endif; ?>
                     <a href="<?= e(url('items/index.php')) ?>">Show all items</a></p>
             <?php else: ?>
-                <p>No items yet — <a href="<?= e(url('items/create.php')) ?>">add your first item</a>.</p>
+                <p>No items yet<?php if (can('items.add')): ?> — <a href="<?= e(url('items/create.php')) ?>">add your first item</a><?php endif; ?>.</p>
             <?php endif; ?>
         </div>
     <?php else: ?>
@@ -129,10 +136,10 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                     <?= $sortHead('name', 'Item') ?>
                     <th scope="col" class="d-none d-lg-table-cell">Category</th>
                     <?= $sortHead('qty', 'On hand', 'text-end') ?>
-                    <?= $sortHead('capital', 'Capital', 'text-end d-none d-md-table-cell') ?>
-                    <?= $sortHead('value', 'Total capital', 'text-end d-none d-md-table-cell') ?>
-                    <?= $sortHead('retail', 'Retail', 'text-end d-none d-sm-table-cell') ?>
-                    <?= $sortHead('profit', 'Profit/unit', 'text-end d-none d-sm-table-cell') ?>
+                    <?= $cap ? $sortHead('capital', 'Capital', 'text-end d-none d-md-table-cell') : '' ?>
+                    <?= $cap ? $sortHead('value', 'Total capital', 'text-end d-none d-md-table-cell') : '' ?>
+                    <?= $ret ? $sortHead('retail', 'Retail', 'text-end d-none d-sm-table-cell') : '' ?>
+                    <?= $pro ? $sortHead('profit', 'Profit/unit', 'text-end d-none d-sm-table-cell') : '' ?>
                     <th scope="col" class="text-end d-none d-md-table-cell"><span class="visually-hidden">Actions</span></th>
                 </tr>
                 </thead>
@@ -150,7 +157,7 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                                 <span class="cell-note"><?= e(implode(' · ', array_filter([$i['brand'], $i['model_number']], static fn ($x) => $x !== null))) ?></span>
                             <?php endif; ?>
                             <span class="cell-note d-lg-none"><?= e($i['category_name']) ?> › <?= e($i['subcategory_name']) ?></span>
-                            <span class="cell-note d-sm-none">Retail <?= e(peso($i['retail_price'])) ?></span>
+                            <?php if ($ret): ?><span class="cell-note d-sm-none">Retail <?= e(peso($i['retail_price'])) ?></span><?php endif; ?>
                             <?php if (isset($r['why'][(int) $i['id']])): $why = $r['why'][(int) $i['id']]; ?>
                                 <?php if ($why['fields'] !== []): ?><span class="cell-note match-note"><i class="bi bi-search" aria-hidden="true"></i> Found in <?= e(implode(', ', $why['fields'])) ?></span><?php endif; ?>
                                 <?php foreach ($why['quotes'] as [$label, $text]): ?><span class="cell-note match-note"><i class="bi bi-card-text" aria-hidden="true"></i> <?= e($label) ?>: “<?= e($text) ?>”</span><?php endforeach; ?>
@@ -164,18 +171,24 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                             <?= e(number_format((int) $i['quantity'])) ?> <?= e($i['unit']) ?>
                             <span class="d-block"><?= status_badge($status) ?></span>
                         </td>
+                        <?php if ($cap): ?>
                         <td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['capital_price'])) ?></td>
                         <td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['stock_value'])) ?></td>
-                        <td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($i['retail_price'])) ?></td>
-                        <td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with((string) $i['profit'], '-') ? ' money-negative' : '' ?>"><?= e(peso($i['profit'])) ?></td>
+                        <?php endif; ?>
+                        <?php if ($ret): ?><td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($i['retail_price'])) ?></td><?php endif; ?>
+                        <?php if ($pro): ?><td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with((string) $i['profit'], '-') ? ' money-negative' : '' ?>"><?= e(peso($i['profit'])) ?></td><?php endif; ?>
                         <td class="text-end text-nowrap d-none d-md-table-cell">
                             <a class="btn btn-sm btn-icon" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>" title="View <?= e($i['name']) ?>" aria-label="View <?= e($i['name']) ?>"><i class="bi bi-eye" aria-hidden="true"></i></a>
                             <?php if ((int) $i['is_archived'] === 0): ?>
+                                <?php if (can('stock_in.view')): ?>
                                 <a class="btn btn-sm btn-icon" href="<?= e(url('stock/in.php?item=' . $i['id'])) ?>" title="Stock in <?= e($i['name']) ?>" aria-label="Stock in <?= e($i['name']) ?>"><i class="bi bi-box-arrow-in-down" aria-hidden="true"></i></a>
-                                <?php if ((int) $i['quantity'] > 0): ?>
+                                <?php endif; ?>
+                                <?php if ((int) $i['quantity'] > 0 && can('stock_out.view')): ?>
                                     <a class="btn btn-sm btn-icon" href="<?= e(url('stock/out.php?item=' . $i['id'])) ?>" title="Stock out <?= e($i['name']) ?>" aria-label="Stock out <?= e($i['name']) ?>"><i class="bi bi-box-arrow-up" aria-hidden="true"></i></a>
                                 <?php endif; ?>
+                                <?php if (can('items.edit')): ?>
                                 <a class="btn btn-sm btn-icon" href="<?= e(url('items/edit.php?id=' . $i['id'])) ?>" title="Edit <?= e($i['name']) ?>" aria-label="Edit <?= e($i['name']) ?>"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                <?php endif; ?>
                             <?php endif; ?>
                         </td>
                     </tr>
@@ -183,13 +196,15 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                 </tbody>
                 <tfoot>
                 <tr class="totals-row">
-                    <th scope="row">Totals of the <?= e(number_format($pager->total)) ?> listed item<?= $pager->total === 1 ? '' : 's' ?><span class="cell-note d-sm-none">retail value <?= e(peso($r['totals']['retail'])) ?></span><span class="cell-note d-sm-none<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>">potential profit <?= e(peso($r['totals']['profit'])) ?></span></th>
+                    <th scope="row">Totals of the <?= e(number_format($pager->total)) ?> listed item<?= $pager->total === 1 ? '' : 's' ?><?php if ($ret): ?><span class="cell-note d-sm-none">retail value <?= e(peso($r['totals']['retail'])) ?></span><?php endif; ?><?php if ($pro): ?><span class="cell-note d-sm-none<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>">potential profit <?= e(peso($r['totals']['profit'])) ?></span><?php endif; ?></th>
                     <td class="d-none d-lg-table-cell"></td>
                     <td class="text-end text-nowrap"><?= e(number_format($r['totals']['units'])) ?> units</td>
+                    <?php if ($cap): ?>
                     <td class="d-none d-md-table-cell"></td>
                     <td class="text-end text-nowrap d-none d-md-table-cell"><span class="cell-note">total capital value</span><?= e(peso($r['totals']['capital'])) ?></td>
-                    <td class="text-end text-nowrap d-none d-sm-table-cell"><span class="cell-note">retail value</span><?= e(peso($r['totals']['retail'])) ?></td>
-                    <td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>"><span class="cell-note">potential profit</span><?= e(peso($r['totals']['profit'])) ?></td>
+                    <?php endif; ?>
+                    <?php if ($ret): ?><td class="text-end text-nowrap d-none d-sm-table-cell"><span class="cell-note">retail value</span><?= e(peso($r['totals']['retail'])) ?></td><?php endif; ?>
+                    <?php if ($pro): ?><td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>"><span class="cell-note">potential profit</span><?= e(peso($r['totals']['profit'])) ?></td><?php endif; ?>
                     <td class="d-none d-md-table-cell"></td>
                 </tr>
                 </tfoot>

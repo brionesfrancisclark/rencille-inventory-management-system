@@ -11,9 +11,12 @@ use App\Services\CategoryService;
 use App\Services\ItemService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view');
 $db = Database::app();
 $f = ItemService::filters($_GET);
+if (isset(ItemService::SORT_NEEDS[$f['sort']]) && !Auth::can(ItemService::SORT_NEEDS[$f['sort']])) {
+    $f['sort'] = 'name';   // update 0004: no sorting by a figure this account may not see
+}
 $level = (new SettingsService($db))->int('low_stock_default');
 View::page('items/index', [
     'title' => 'All Items',
@@ -21,5 +24,5 @@ View::page('items/index', [
     'r' => (new ItemService($db))->search($f, $level),
     'cats' => (new CategoryService($db))->filterChoices(),
     'crumbs' => [['Dashboard', 'index.php']],
-    'actions' => '<a class="btn btn-primary" href="' . e(url('items/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add item</a>',
+    'actions' => Auth::can('items.add') ? '<a class="btn btn-primary" href="' . e(url('items/create.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add item</a>' : '',
 ], 'items');

@@ -4,6 +4,8 @@
  * confirmation page; stock-forms.js also shows them while typing and hides the price field for reasons without a price.
  * Expects: $item (StockPage::item), $values (field => text as typed, plus the one-time form_token), $errors,
  * $formError (or null).
+ * Update 0004: $reasons (the reasons this account may record), $cap / $pro (View Capital Cost / View Profit Information:
+ * without them no capital, cost or profit is in the page), $perform (Perform Stock Out: without it the page only looks).
  */
 use App\Core\Money;
 use App\Core\OnceToken;
@@ -33,11 +35,14 @@ $after = $n !== null && $n <= $qty ? $qty - $n : null;
 <?php endif; ?>
 <?php if ($qty === 0): ?>
     <div class="alert alert-warning" role="status"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
-        This item is out of stock: there is nothing to stock out. <a href="<?= e(url('stock/in.php?item=' . $item['id'])) ?>">Record a stock in</a> first, or choose another item.</div>
+        This item is out of stock: there is nothing to stock out.<?php if (can('stock_in.view')): ?> <a href="<?= e(url('stock/in.php?item=' . $item['id'])) ?>">Record a stock in</a> first, or choose another item.<?php else: ?> Choose another item.<?php endif; ?></div>
+<?php endif; ?>
+<?php if (!$perform): ?>
+    <div class="alert alert-secondary" role="note"><i class="bi bi-eye" aria-hidden="true"></i> You may look at this page, but recording a stock out needs the permission Perform Stock Out.</div>
 <?php endif; ?>
 
 <form method="post" action="<?= e(url('stock/out.php')) ?>" novalidate data-once id="stock-form" class="stock-form" data-stock-form="out"
-      data-qty="<?= e($qty) ?>" data-capital="<?= e(Money::toCentavos($cost)) ?>" data-retail="<?= e(Money::toCentavos((string) $item['retail_price'])) ?>"
+      data-qty="<?= e($qty) ?>"<?php if ($cap): ?> data-capital="<?= e(Money::toCentavos($cost)) ?>"<?php endif; ?><?php if (can('retail_price.view')): ?> data-retail="<?= e(Money::toCentavos((string) $item['retail_price'])) ?>"<?php endif; ?>
       data-level="<?= e($item['level']) ?>" data-unit="<?= e($item['unit']) ?>" data-priced="<?= e(implode(' ', InventoryService::PRICED)) ?>">
     <?= csrf_field() ?>
     <input type="hidden" name="item" value="<?= e($item['id']) ?>">
@@ -58,7 +63,7 @@ $after = $n !== null && $n <= $qty ? $qty - $n : null;
                             <label class="form-label" for="reason">Reason</label>
                             <select class="form-select<?= invalid($errors, 'reason') ?>" id="reason" name="reason" required data-field="reason"<?= aria_error($errors, 'reason') ?>>
                                 <option value=""<?= $values['reason'] === '' ? ' selected' : '' ?>>Choose…</option>
-                                <?php foreach (InventoryService::REASONS['stock_out'] as $k => $label): ?>
+                                <?php foreach ($reasons as $k => $label): ?>
                                     <option value="<?= e($k) ?>"<?= $values['reason'] === $k ? ' selected' : '' ?>><?= e($label) ?></option>
                                 <?php endforeach; ?>
                             </select>
@@ -66,7 +71,7 @@ $after = $n !== null && $n <= $qty ? $qty - $n : null;
                         </div>
                         <div class="col-12 col-sm-6" data-price-field>
                             <?= $input('unit_price', 'Price charged per unit (₱)', ['type' => 'text', 'inputmode' => 'decimal', 'autocomplete' => 'off', 'data-field' => 'price'],
-                                'Only for Sold and Used in repair: the price you really charged for the part. Pre-filled with the retail price (' . e(peso($item['retail_price'])) . ').') ?>
+                                'Only for Sold and Used in repair: the price you really charged for the part.' . (can('retail_price.view') ? ' Pre-filled with the retail price (' . e(peso($item['retail_price'])) . ').' : '')) ?>
                         </div>
                         <div class="col-12 col-sm-6">
                             <?= $input('movement_date', 'Date', ['type' => 'date', 'min' => '2000-01-01', 'max' => date('Y-m-d'), 'required' => true],
@@ -102,14 +107,16 @@ $after = $n !== null && $n <= $qty ? $qty - $n : null;
                     </table>
                 </div>
                 <div class="card-body pt-2">
+                    <?php if ($cap): ?>
                     <dl class="sale-figures mb-2" data-out="sale" hidden>
                         <div><dt>Sales value</dt><dd data-out="sales">—</dd></div>
                         <div><dt>Cost <span class="cell-note d-inline">at capital <?= e(peso($cost)) ?></span></dt><dd data-out="cost">—</dd></div>
-                        <div class="profit-row"><dt>Recorded parts profit</dt><dd data-out="profit">—</dd></div>
+                        <?php if ($pro): ?><div class="profit-row"><dt>Recorded parts profit</dt><dd data-out="profit">—</dd></div><?php endif; ?>
                     </dl>
+                    <?php endif; ?>
                     <p class="price-hint mb-1" data-out="no-price" hidden><i class="bi bi-info-circle" aria-hidden="true"></i> No price is recorded for this reason: it is not a sale.</p>
                     <p class="price-warning mb-1" data-out="too-many" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> More than the <?= e(number_format($qty)) ?> <?= e($item['unit']) ?> on hand.</p>
-                    <p class="price-warning mb-1" data-out="loss" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The price charged is below the capital price: this part is sold at a loss.</p>
+                    <?php if ($cap): ?><p class="price-warning mb-1" data-out="loss" hidden><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> The price charged is below the capital price: this part is sold at a loss.</p><?php endif; ?>
                     <p class="price-warning mb-1" data-out="alert" hidden><i class="bi bi-bell" aria-hidden="true"></i> <span data-out="alert-text"></span></p>
                     <p class="price-hint mb-0" data-out="invalid"><i class="bi bi-info-circle" aria-hidden="true"></i> Type the quantity (at most <?= e(number_format($qty)) ?>) and choose a reason to see the result. Nothing is saved before you confirm.</p>
                 </div>
@@ -118,7 +125,9 @@ $after = $n !== null && $n <= $qty ? $qty - $n : null;
     </div>
 
     <div class="d-flex flex-wrap gap-2 mt-3">
+        <?php if ($perform): ?>
         <button class="btn btn-primary" type="submit"<?= $qty === 0 ? ' disabled' : '' ?>><i class="bi bi-eye" aria-hidden="true"></i> Review stock out</button>
-        <a class="btn btn-outline-secondary" href="<?= e(url('items/view.php?id=' . $item['id'])) ?>">Cancel</a>
+        <?php endif; ?>
+        <a class="btn btn-outline-secondary" href="<?= e(url(can('items.view') ? 'items/view.php?id=' . $item['id'] : 'stock/out.php')) ?>">Cancel</a>
     </div>
 </form>

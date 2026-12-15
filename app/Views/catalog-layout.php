@@ -4,7 +4,7 @@
  * the theme switch, the content and the shop's address. Black and purple like the rest of RENCILLE. For customers it has
  * no link into the administrator's pages and shows no administrator data. Expects: $content, $title, $shop (name, address,
  * contact), $theme; on the list page $f (its filters).
- * Optional, only for the logged-in owner (RetailStockService::staffUser): $staff (true: the staff bar with Customer view
+ * Optional, only in staff mode (RetailStockService::staffUser, update 0004: View Retail Page): $staff (true: the staff bar with Customer view
  * and a link to the dashboard), $flash (messages, e.g. after a stock out), $scripts (extra files in assets/);
  * $staffHidden (true: Customer view is on while a login is open, so only a small "Staff mode" button is shown).
  */
@@ -54,7 +54,7 @@ $here = (string) ($_SERVER['REQUEST_URI'] ?? '');
     <div class="catalog-staff" role="region" aria-label="Staff mode" data-bs-theme="dark">
         <div class="catalog-staff-bar">
             <p class="mb-0"><i class="bi bi-person-badge" aria-hidden="true"></i> <strong>Staff mode.</strong>
-                Stock on hand and the <strong>Stock Out</strong> buttons are shown only to you, the logged-in owner. Customers never see them.</p>
+                Stock on hand and the <strong>Stock Out</strong> buttons are shown only to you, logged in<?= App\Core\Auth::isAdmin() ? ' as the owner' : ' as staff' ?>. Customers never see them.</p>
             <div class="catalog-staff-actions">
                 <form method="post" action="<?= e(url('catalog/staff-mode.php')) ?>">
                     <?= csrf_field() ?>
@@ -62,7 +62,7 @@ $here = (string) ($_SERVER['REQUEST_URI'] ?? '');
                     <input type="hidden" name="return" value="<?= e($here) ?>">
                     <button class="btn btn-sm btn-outline-light" type="submit"><i class="bi bi-eye-slash" aria-hidden="true"></i> Customer view</button>
                 </form>
-                <a class="btn btn-sm btn-primary" href="<?= e(url('index.php')) ?>"><i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard</a>
+                <a class="btn btn-sm btn-primary" href="<?= e(url('index.php')) ?>"><i class="bi bi-speedometer2" aria-hidden="true"></i> <?= can('dashboard.view') ? 'Dashboard' : 'Home' ?></a>
             </div>
         </div>
     </div>

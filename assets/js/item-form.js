@@ -86,10 +86,10 @@
     var capital = form.querySelector('[data-money="capital"]');
     var retail = form.querySelector('[data-money="retail"]');
     function updateProfit() {
-        if (!capital || !retail) { return; }
         var box = form.querySelector('[data-profit-box]');
         var out = document.getElementById('profit-preview');
         var warn = form.querySelector('[data-profit-warning]');
+        if (!capital || !retail || !box || !out || !warn) { return; }   // no profit box without View Profit Information
         var c = parseMoney(capital.value);
         var r = parseMoney(retail.value);
         var p = c === null || r === null ? null : r - c;

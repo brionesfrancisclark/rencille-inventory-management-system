@@ -974,3 +974,44 @@ add, rename, switch off and (while unused) delete categories in Expenses › Exp
   migration therefore starts with `DROP TABLE IF EXISTS` for the three expense tables (children first): after such a restore
   they are new and empty, as they were when that backup was made. The safety backup made before every restore keeps the
   expenses of the moment before. On a database being updated the tables do not exist yet, so these lines do nothing.
+
+## 14. Update 0004: staff accounts and permissions (2026-12-15)
+
+`database/migrations/0004_staff_accounts.sql`, applied by `tools/setup.bat` (a backup is made first when items exist).
+`database/schema.sql` is version 0004: version 0003 plus these changes, with the identical table text, so a fresh install and
+an updated database have the same definition (backups compare it).
+
+| Change | Meaning |
+|---|---|
+| `users.singleton` becomes `NULL DEFAULT 1` | still unique: the administrator has 1, every staff account `NULL`, so there is never more than one administrator |
+| `users.role ENUM('admin','staff') NOT NULL DEFAULT 'admin'` after `singleton` | the existing account becomes the administrator; nothing else about it changes (same username, password and name) |
+| `users.is_active TINYINT(1) NOT NULL DEFAULT 1` after `role` | a staff account can be switched off; the administrator never (`ck_users_admin_active`) |
+| `ck_users_role` | `role = 'admin'` exactly when `singleton = 1`: no second administrator can be stored, whatever a request sends |
+| new table `user_permissions` | one row per permission given to a staff account: `user_id`, `permission` (a code such as `stock_out.perform`, `ck_user_permissions_name`), `granted_by`, `granted_at` |
+| new table `user_activity` | what happened to and in each account: `login`, `created`, `details`, `permissions`, `password_reset`, `password_changed`, `activated`, `deactivated`, `denied` (a refused request), with who did it, the details, the IP address and the time |
+
+- **Nothing existing changes:** the existing account keeps its id, username, password hash and name and becomes the
+  administrator (`role` defaults to `admin`). No item, stock, price, expense or history row is touched. No staff account and
+  no permission is created by the update.
+- **The administrator has no permission rows:** the administrator may always do everything (`Auth::can`); permissions
+  apply to staff accounts only. A new staff account has no permission at all until the administrator ticks some.
+- **The permission list** is in `app/Core/Permissions.php` (45 permissions in 9 groups, each with its name and the text the
+  Permissions page shows). Codes that are not in it are never saved and are removed when an account's permissions are saved.
+- **Checked on the server, every request:** every page and action calls `Auth::requirePermission`, `Auth::requireAny` or
+  `Auth::requireAdmin` before it reads or changes anything; a refused request gets status 403 (the Access denied page, or
+  JSON for the item and model lookups), changes nothing and is recorded as `denied` in `user_activity`. Money that a
+  permission does not allow (capital, retail prices, profit) is not put into the page or the JSON at all.
+- **Always the administrator's alone:** giving or taking away permissions, the administrator account itself, downloading,
+  uploading and deleting backups, saving settings, changing categories and changing capital prices.
+- **Passwords:** stored only as `password_hash` hashes. A changed or reset password ends every open login of that account
+  (the session keeps a fingerprint of the hash). Nobody can see an old password.
+- **Login lock:** failed logins are counted per IP address; a later success clears only the failures of the same username,
+  so a staff member's own logins never clear failed guesses at another account.
+- **Rights:** `AppRights::TABLE_RIGHTS` gives `rencille_app` `SELECT, INSERT, UPDATE, DELETE` on the two new tables (the same
+  list as `docs/design-tests/app-rights.php`), and the rights check tests writes to each.
+- **Restoring a backup:** a backup made before this update is brought up to 0004 (`DROP TABLE IF EXISTS` for the two new
+  tables at the top, as in 0003). When the administrator restores, the accounts and permissions of the backup apply. When a
+  staff member with Restore Database restores (only backups made on this computer, never an uploaded file), the accounts,
+  passwords, permissions and account activity of the moment before are put back after the restore
+  (`BackupService::keepAccounts`), and an account that only the backup has is switched off; if the backup's administrator
+  is not the same account as now, the restore fails and the data from before is put back.

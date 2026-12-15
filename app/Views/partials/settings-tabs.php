@@ -1,5 +1,8 @@
 <?php
-/** The Settings tabs (docs/PLAN.md Section 10). Expects: $tab. */
+/**
+ * The Settings tabs (docs/PLAN.md Section 10). Expects: $tab. The system settings and the data check only with View
+ * Settings (update 0004); everybody has My account and Password.
+ */
 $tabs = [
     'business' => ['Business', 'bi-shop', 'settings/index.php?tab=business'],
     'inventory' => ['Inventory defaults', 'bi-box-seam', 'settings/index.php?tab=inventory'],
@@ -15,6 +18,7 @@ $tabs = [
 <nav class="settings-tabs mb-4" aria-label="Settings sections">
     <ul class="nav nav-pills flex-nowrap">
         <?php foreach ($tabs as $key => [$label, $icon, $href]): ?>
+            <?php if (!in_array($key, ['account', 'password'], true) && !can('settings.view')) { continue; } ?>
             <li class="nav-item">
                 <a class="nav-link<?= $tab === $key ? ' active' : '' ?>" href="<?= e(url($href)) ?>"<?= $tab === $key ? ' aria-current="page"' : '' ?>>
                     <i class="bi <?= e($icon) ?>" aria-hidden="true"></i> <?= e($label) ?>

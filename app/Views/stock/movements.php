@@ -14,6 +14,9 @@ $base = array_filter($f, static fn ($v, $k) => !in_array($k, ['page', 'notice'],
 $filtered = array_diff_key($base, ['per_page' => 1]) !== [];
 $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
 $day = static fn (string $d): string => date('M j, Y', strtotime($d));
+$canItems = can('items.view');
+$canCap = can('capital.view');
+$canRet = can('retail_price.view');
 $catName = null;
 $subName = null;
 foreach ($cats as $c) {
@@ -57,7 +60,7 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
             <p class="filter-chip mb-2">
                 <i class="bi bi-funnel" aria-hidden="true"></i>
                 <?php if ($forItem !== null): ?>
-                    Only <span class="code-chip"><?= e($forItem['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $forItem['id'])) ?>"><?= e($forItem['name']) ?></a>
+                    Only <span class="code-chip"><?= e($forItem['item_code']) ?></span> <?php if ($canItems): ?><a class="item-link" href="<?= e(url('items/view.php?id=' . $forItem['id'])) ?>"><?= e($forItem['name']) ?></a><?php else: ?><span class="item-link"><?= e($forItem['name']) ?></span><?php endif; ?>
                 <?php else: ?>
                     Only item #<?= e($f['item']) ?> — this item does not exist (any more).
                 <?php endif; ?>
@@ -172,8 +175,8 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
                     <th scope="col" class="text-end">Change</th>
                     <th scope="col" class="text-end d-none d-sm-table-cell print-cell">Before</th>
                     <th scope="col" class="text-end">After</th>
-                    <th scope="col" class="text-end d-none d-xl-table-cell print-cell">Unit cost</th>
-                    <th scope="col" class="text-end d-none d-xl-table-cell print-cell">Price charged</th>
+                    <?php if ($canCap): ?><th scope="col" class="text-end d-none d-xl-table-cell print-cell">Unit cost</th><?php endif; ?>
+                    <?php if ($canRet): ?><th scope="col" class="text-end d-none d-xl-table-cell print-cell">Price charged</th><?php endif; ?>
                     <th scope="col" class="d-none d-xxl-table-cell print-cell">Reference and notes</th>
                 </tr>
                 </thead>
@@ -184,7 +187,11 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
                     $type = InventoryService::TYPES[$m['movement_type']] ?? $m['movement_type'];
                     $reason = InventoryService::reasonLabel($m['reason']);
                     // under the item while their columns are hidden: amounts below 1200 px, reference and notes below 1400 px
-                    $amounts = 'cost ' . peso($m['unit_cost']) . ($m['unit_price'] !== null ? ' · charged ' . peso($m['unit_price']) : '');
+                    // money only with the matching permission (capital.view, retail_price.view)
+                    $amounts = implode(' · ', array_filter([
+                        $canCap ? 'cost ' . peso($m['unit_cost']) : '',
+                        $canRet && $m['unit_price'] !== null ? 'charged ' . peso($m['unit_price']) : '',
+                    ], static fn ($v) => $v !== ''));
                     $texts = implode(' · ', array_filter([$m['reference'], $m['notes']], static fn ($v) => $v !== null));
                     ?>
                     <tr>
@@ -192,20 +199,20 @@ $signed = static fn (int $c): string => ($c > 0 ? '+' : Money::MINUS) . number_f
                             <span class="cell-note">recorded <?= e($when($m['created_at'])) ?></span><span class="cell-note">by <?= e($m['user_name']) ?></span></td>
                         <td>
                             <span class="item-code"><?= e($m['item_code']) ?></span>
-                            <a class="item-link" href="<?= e(url('items/view.php?id=' . $m['item_id'])) ?>"><?= e($m['name']) ?></a>
+                            <?php if ($canItems): ?><a class="item-link" href="<?= e(url('items/view.php?id=' . $m['item_id'])) ?>"><?= e($m['name']) ?></a><?php else: ?><span class="item-link"><?= e($m['name']) ?></span><?php endif; ?>
                             <?php if ((int) $m['is_archived'] === 1): ?><span class="badge badge-archived">Archived</span><?php endif; ?>
                             <span class="cell-note"><?= e($m['category_name']) ?> › <?= e($m['subcategory_name']) ?></span>
                             <span class="cell-note d-lg-none print-hide"><?= e($day($m['movement_date'])) ?> · by <?= e($m['user_name']) ?></span>
                             <span class="cell-note d-md-none print-hide"><strong><?= e($type) ?></strong> · <?= e(mb_strtolower($reason)) ?><span class="d-sm-none"> · before <?= e(number_format((int) $m['quantity_before'])) ?></span></span>
-                            <span class="cell-note d-xl-none print-hide movement-extra"><?= e($amounts) ?></span>
+                            <?php if ($amounts !== ''): ?><span class="cell-note d-xl-none print-hide movement-extra"><?= e($amounts) ?></span><?php endif; ?>
                             <?php if ($texts !== ''): ?><span class="cell-note d-xxl-none print-hide movement-extra"><?= e($texts) ?></span><?php endif; ?>
                         </td>
                         <td class="d-none d-md-table-cell print-cell"><span class="source-label"><?= e($type) ?></span><span class="cell-note"><?= e($reason) ?></span></td>
                         <td class="text-end text-nowrap <?= $chg < 0 ? 'qty-minus' : 'qty-plus' ?>"><?= e($signed($chg)) ?></td>
                         <td class="text-end d-none d-sm-table-cell print-cell"><?= e(number_format((int) $m['quantity_before'])) ?></td>
                         <td class="text-end"><strong><?= e(number_format((int) $m['quantity_after'])) ?></strong><span class="cell-note"><?= e($m['unit']) ?></span></td>
-                        <td class="text-end text-nowrap d-none d-xl-table-cell print-cell"><?= e(peso($m['unit_cost'])) ?></td>
-                        <td class="text-end text-nowrap d-none d-xl-table-cell print-cell"><?= $m['unit_price'] === null ? '<span class="text-body-secondary">—</span>' : e(peso($m['unit_price'])) ?></td>
+                        <?php if ($canCap): ?><td class="text-end text-nowrap d-none d-xl-table-cell print-cell"><?= e(peso($m['unit_cost'])) ?></td><?php endif; ?>
+                        <?php if ($canRet): ?><td class="text-end text-nowrap d-none d-xl-table-cell print-cell"><?= $m['unit_price'] === null ? '<span class="text-body-secondary">—</span>' : e(peso($m['unit_price'])) ?></td><?php endif; ?>
                         <td class="d-none d-xxl-table-cell print-cell note-cell">
                             <?php if ($m['reference'] === null && $m['notes'] === null): ?><span class="text-body-secondary">—</span><?php endif; ?>
                             <?php if ($m['reference'] !== null): ?><span class="d-block"><i class="bi bi-hash" aria-hidden="true"></i><?= e($m['reference']) ?></span><?php endif; ?>

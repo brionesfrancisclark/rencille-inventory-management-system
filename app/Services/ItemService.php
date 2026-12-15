@@ -35,6 +35,8 @@ final class ItemService
     public const UNITS = ['pc', 'pcs', 'set', 'pair', 'box', 'pack', 'roll', 'meter', 'unit'];
 
     /** sort key => [label, SQL expression] */
+    /** Sorts that reveal money figures, and the permission each needs (update 0004; items/index.php falls back to the name). */
+    public const SORT_NEEDS = ['capital' => 'capital.view', 'value' => 'capital.view', 'retail' => 'retail_price.view', 'profit' => 'profit.view'];
     public const SORTS = [
         'name' => ['Name', 'i.name'],
         'code' => ['Code', 'i.item_code'],

@@ -11,7 +11,7 @@ use App\Services\CompatibilityService;
 use App\Services\ReportService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('reports.inventory');
 $db = Database::app();
 $level = (new SettingsService($db))->int('low_stock_default');
 $brands = (new CompatibilityService($db))->brands();

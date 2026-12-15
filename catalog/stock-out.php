@@ -1,9 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Stock Out from the retail page (owner only). The one page under catalog/ that needs the administrator's login: the
-// login is checked here on the server (Auth::requireLogin), and the retail pages show its button only to the logged-in
-// owner in staff mode. Quantity (at most the stock on hand), reason (Sold, Lost / Missing, Used in Repair), the price
+// Stock Out from the retail page. The one page under catalog/ that needs a login: the administrator, or staff with View
+// Retail Page, Perform Retail Stock Out and Perform Stock Out (update 0004), checked here on the server; each reason also
+// needs its own permission (Record Sold Items, Record Lost Items, Record Used in Repair). The retail pages show its button
+// only to such an account in staff mode. Quantity (at most the stock on hand), reason (Sold, Lost / Missing, Used in Repair), the price
 // charged per unit for Sold and Used in Repair (pre-filled with the retail price), date and remarks; "Review stock out"
 // shows what will be saved, "Confirm stock out" saves it.
 //
@@ -27,7 +28,11 @@ use App\Services\InventoryService;
 use App\Services\Refused;
 use App\Services\RetailStockService;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('retail.view', 'retail.stock_out', 'stock_out.perform');
+$reasons = StockPage::outReasons(RetailStockService::REASONS);
+if ($reasons === []) {
+    Auth::deny(['stock_out.sold', 'stock_out.lost', 'stock_out.repair'], true);
+}
 $db = Database::app();
 $retail = new RetailStockService($db);
 $catalog = new CatalogService($db);
@@ -68,6 +73,9 @@ if (Web::isPost()) {
     $step = isset($_POST['edit']) ? 'edit' : (is_string($_POST['step'] ?? null) ? $_POST['step'] : 'review');
     $v = new Validator($_POST);
     $d = RetailStockService::readForm($v);
+    if (!$v->has('reason') && !isset($reasons[$d['reason']])) {   // a reason this account may not record: refused on the server
+        $v->error('reason', 'You do not have permission to record stock out as "' . RetailStockService::REASONS[$d['reason']] . '". Ask the administrator.');
+    }
     $errors = $v->errors();
     if ($token === null) {
         $values[OnceToken::FIELD] = OnceToken::create();
@@ -125,4 +133,5 @@ View::render($review === null ? 'catalog/stock-out' : 'catalog/stock-out-confirm
     'shop' => $catalog->shop(), 'theme' => Web::theme($user), 'staff' => true, 'flash' => Flash::take(),
     'scripts' => $review === null ? ['js/retail-stock-out.js'] : [],
     'item' => $item, 'values' => $values, 'errors' => $errors, 'formError' => $formError, 'review' => $review, 'back' => $back,
+    'reasons' => $reasons, 'shows' => RetailStockService::staffShows(),
 ], 'catalog-layout');

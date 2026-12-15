@@ -42,7 +42,7 @@ $pager = $r['pager'];
                     <th scope="col">Item</th>
                     <th scope="col" class="text-end">On hand</th>
                     <th scope="col" class="text-end d-none d-sm-table-cell">Level</th>
-                    <th scope="col" class="text-end d-none d-md-table-cell">Capital</th>
+                    <?php if (can('capital.view')): ?><th scope="col" class="text-end d-none d-md-table-cell">Capital</th><?php endif; ?>
                     <th scope="col" class="text-end"><span class="visually-hidden">Action</span></th>
                 </tr>
                 </thead>
@@ -50,17 +50,19 @@ $pager = $r['pager'];
                 <?php foreach ($r['rows'] as $i): ?>
                     <tr>
                         <td>
-                            <span class="item-code"><?= e($i['item_code']) ?></span><a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a>
+                            <span class="item-code"><?= e($i['item_code']) ?></span><?php if (can('items.view')): ?><a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a><?php else: ?><span class="item-link"><?= e($i['name']) ?></span><?php endif; ?>
                             <span class="cell-note"><?= e($i['category_name']) ?> › <?= e($i['subcategory_name']) ?></span>
                             <span class="cell-note d-sm-none">Level <?= e(number_format((int) $i['level'])) ?><?= (int) $i['level_is_default'] === 1 ? ' (default)' : '' ?></span>
                         </td>
                         <td class="text-end text-nowrap"><strong><?= e(number_format((int) $i['quantity'])) ?></strong> <?= e($i['unit']) ?>
                             <span class="cell-note"><?= $tab === 'out' ? '<span class="badge badge-out">Out of stock</span>' : '<span class="badge badge-low">Low stock</span>' ?></span></td>
                         <td class="text-end d-none d-sm-table-cell"><?= e(number_format((int) $i['level'])) ?><?= (int) $i['level_is_default'] === 1 ? '<span class="cell-note">default</span>' : '' ?></td>
-                        <td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['capital_price'])) ?></td>
+                        <?php if (can('capital.view')): ?><td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['capital_price'])) ?></td><?php endif; ?>
                         <td class="text-end">
+                            <?php if (can('stock_in.view')): ?>
                             <a class="btn btn-sm btn-primary text-nowrap" href="<?= e(url('stock/in.php?item=' . $i['id'])) ?>" aria-label="Stock in <?= e($i['item_code'] . ' ' . $i['name']) ?>">
                                 <i class="bi bi-box-arrow-in-down" aria-hidden="true"></i> Stock in</a>
+                            <?php endif; ?>
                         </td>
                     </tr>
                 <?php endforeach; ?>

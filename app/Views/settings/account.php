@@ -1,9 +1,18 @@
 <?php
-/** My account: full name and username (M17). Expects: $values (full_name, username), $errors. */
+/** My account: full name and username (M17). Expects: $values (full_name, username), $errors, $readOnly (staff). */
 ?>
 <?= App\Core\View::partial('settings-tabs', ['tab' => 'account']) ?>
 <div class="card settings-card">
     <div class="card-body">
+        <?php if ($readOnly): ?>
+            <p class="text-body-secondary">Your name is shown in the top bar. Only the administrator can change your name or username;
+                you can change your own password on the <a href="<?= e(url('settings/password.php')) ?>">Password</a> tab.</p>
+            <dl class="row mb-0">
+                <dt class="col-sm-4">Full name</dt><dd class="col-sm-8"><?= e($values['full_name']) ?></dd>
+                <dt class="col-sm-4">Username</dt><dd class="col-sm-8"><?= e($values['username']) ?></dd>
+                <dt class="col-sm-4">Account type</dt><dd class="col-sm-8 mb-0">Staff</dd>
+            </dl>
+        <?php else: ?>
         <p class="text-body-secondary">Your name is shown in the top bar. Type your current password to save a change.</p>
         <form method="post" action="<?= e(url('settings/account.php')) ?>" novalidate data-once>
             <?= csrf_field() ?>
@@ -28,5 +37,6 @@
             </div>
             <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> Save</button>
         </form>
+        <?php endif; ?>
     </div>
 </div>

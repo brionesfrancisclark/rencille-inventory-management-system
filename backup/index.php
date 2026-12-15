@@ -10,7 +10,7 @@ use App\Core\View;
 use App\Services\BackupService;
 use App\Services\SettingsService;
 
-Auth::requireLogin();
+Auth::requirePermission('backup.view');
 $backups = BackupService::open();
 $settings = new SettingsService(Database::app());
 View::page('backup/index', [

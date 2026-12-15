@@ -23,6 +23,9 @@ if (Auth::mustChangePassword()) {
     echo json_encode(['error' => 'Choose a new password first.']);
     exit;
 }
+if (!Auth::canAny('compat.view', 'compat.links')) {   // update 0004: the phone-model search and the link page's picker
+    Auth::deny(['compat.view', 'compat.links'], true);
+}
 $q = search_text($_GET, 'q');
 $brand = request_id($_GET, 'brand');
 $found = (new CompatibilityService($db))->searchModels($q, $brand > 0 ? $brand : null, CompatibilityService::PICK_LIMIT, request_id($_GET, 'item'));

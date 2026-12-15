@@ -9,10 +9,10 @@ use App\Core\Database;
 use App\Core\View;
 use App\Services\CategoryService;
 
-Auth::requireLogin();
+Auth::requirePermission('items.view');
 View::page('categories/index', [
     'title' => 'Categories',
     'tree' => (new CategoryService(Database::app()))->tree(),
     'crumbs' => [['Dashboard', 'index.php']],
-    'actions' => '<a class="btn btn-primary" href="' . e(url('categories/category-edit.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add main category</a>',
+    'actions' => Auth::isAdmin() ? '<a class="btn btn-primary" href="' . e(url('categories/category-edit.php')) . '"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add main category</a>' : '',
 ], 'categories');

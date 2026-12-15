@@ -42,5 +42,5 @@ if (Web::isPost()) {
 
 View::page('settings/password', [
     'title' => $mustChange ? 'Choose a new password' : 'Change password', 'errors' => $errors, 'mustChange' => $mustChange,
-    'crumbs' => $mustChange ? [] : [['Dashboard', 'index.php'], ['Settings', 'settings/index.php']],
+    'crumbs' => $mustChange ? [] : (Auth::can('settings.view') ? [['Dashboard', 'index.php'], ['Settings', 'settings/index.php']] : [['Dashboard', 'index.php']]),
 ], 'settings');

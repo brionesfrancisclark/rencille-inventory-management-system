@@ -7,5 +7,5 @@ require dirname(__DIR__) . '/app/bootstrap.php';
 use App\Core\Auth;
 use App\Core\View;
 
-Auth::requireLogin();
+Auth::requireAny('reports.inventory', 'reports.valuation', 'reports.stock', 'reports.profit', 'prices.reports', 'expenses.reports');
 View::page('reports/index', ['title' => 'Reports', 'crumbs' => [['Dashboard', 'index.php']]], 'reports');

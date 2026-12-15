@@ -9,7 +9,7 @@ use App\Core\RestoreLock;
 use App\Core\View;
 use App\Services\BackupService;
 
-Auth::requireLogin();
+Auth::requireAdmin();
 $backups = BackupService::open();
 $b = $backups->find($_GET['file'] ?? null);
 $fh = $b === null ? false : @fopen($backups->path($b['name']), 'rb');

@@ -286,9 +286,11 @@ final class BackupService
      * Replaces all data with a backup. $typed must be the word RESTORE. Refused: nothing was touched. RestoreFailed: it failed
      * after it had started, and the data from before was put back (RestoreFailed::$putBack).
      * Returns ['made' => when the backup was made, 'codes' => item codes kept although the backup did not have them, 'safety'].
-     * $step is for tests only: called at every step, it can simulate a crash.
+     * $step is for tests only: called at every step, it can simulate a crash. $keepAccounts (a restore by a staff member,
+     * update 0004): the accounts, passwords, permissions and account activity stay exactly as they are now, so a restore can
+     * never give anyone back a permission, an old password or a switched-off account.
      */
-    public function restore(string $name, string $typed, ?callable $step = null): array
+    public function restore(string $name, string $typed, ?callable $step = null, bool $keepAccounts = false): array
     {
         if ($typed !== self::CONFIRM_WORD) {
             throw new Refused('Type the word RESTORE in capital letters to confirm. Nothing was changed.', 'confirm');
@@ -305,6 +307,7 @@ final class BackupService
         $info = $this->check($file);
         $structure = $this->structure($this->app);
         $codes = $this->codes($this->app);
+        $accounts = $keepAccounts ? $this->accounts($this->app) : null;
         try {
             $safety = $this->make('rencille-safety');
         } catch (\Throwable $e) {
@@ -330,6 +333,10 @@ final class BackupService
             $added = $this->mergeCodes($maint, $codes, $at);
             $this->verify($maint, $structure, $codes, $info['version'] === $this->version($maint) ? $info['rows'] : []);
             $at('verified', 0);
+            if ($accounts !== null) {
+                $this->keepAccounts($maint, $accounts);
+                $at('accounts', 0);
+            }
         } catch (\Throwable $e) {
             error_log("RENCILLE: restore of $name failed: " . $e->getMessage());
             if ($touched) {
@@ -447,6 +454,76 @@ final class BackupService
         foreach (Installer::TRIGGERS as $t) {
             $maint->exec("DROP TRIGGER IF EXISTS `$t`");
             $maint->exec($sql[$t] ?? throw new \RuntimeException("schema.sql has no trigger $t"));
+        }
+    }
+
+    /** The accounts as they are now (update 0004): every row of users, user_permissions and user_activity. */
+    private function accounts(PDO $db): array
+    {
+        return [
+            'users' => $db->query('SELECT * FROM users ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),
+            'user_permissions' => $db->query('SELECT * FROM user_permissions ORDER BY user_id, permission')->fetchAll(PDO::FETCH_ASSOC),
+            'user_activity' => $db->query('SELECT * FROM user_activity ORDER BY id')->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+
+    /**
+     * After a restore by a staff member: puts the accounts of before back ($a from accounts()), in one transaction. Every account
+     * of before gets its row back (name, username, password, role, active or not); an account that only the backup has is
+     * switched off; the permissions and the account activity are those of before. The administrator must be the same account
+     * in the backup as now, or the restore fails and the data from before is put back.
+     */
+    private function keepAccounts(PDO $maint, array $a): void
+    {
+        $admins = array_values(array_filter($a['users'], static fn (array $u): bool => $u['role'] === 'admin'));
+        $then = $maint->query('SELECT id, username, role FROM users')->fetchAll(PDO::FETCH_UNIQUE | PDO::FETCH_ASSOC);
+        $thenAdmin = array_keys(array_filter($then, static fn (array $u): bool => $u['role'] === 'admin'));   // int keys
+        if (count($admins) !== 1 || $thenAdmin !== [(int) $admins[0]['id']]) {
+            throw new \RuntimeException('the administrator account of the backup is not the administrator account of now');
+        }
+        $q = static fn (string $c): string => '`' . str_replace('`', '``', $c) . '`';
+        $insert = static function (string $table, array $rows) use ($maint, $q): void {
+            if ($rows === []) {
+                return;
+            }
+            $cols = array_keys($rows[0]);
+            $st = $maint->prepare('INSERT INTO ' . $q($table) . ' (' . implode(', ', array_map($q, $cols)) . ') VALUES ('
+                . implode(', ', array_fill(0, count($cols), '?')) . ')');
+            foreach ($rows as $r) {
+                $st->execute(array_values($r));
+            }
+        };
+        $maint->exec('SET FOREIGN_KEY_CHECKS=1');
+        $maint->beginTransaction();
+        try {
+            $maint->exec('DELETE FROM user_activity');
+            $maint->exec('DELETE FROM user_permissions');
+            // free every username first, so two accounts never hold the same one while they are put back ("~" is never in a username)
+            $maint->exec("UPDATE users SET username = CONCAT('~restore~', id)");
+            $now = [];
+            foreach ($a['users'] as $u) {
+                $now[(string) $u['id']] = $u['username'];
+                if (isset($then[$u['id']])) {
+                    $cols = array_values(array_diff(array_keys($u), ['id']));
+                    $st = $maint->prepare('UPDATE users SET ' . implode(', ', array_map(static fn (string $c): string => $q($c) . ' = ?', $cols)) . ' WHERE id = ?');
+                    $st->execute([...array_map(static fn (string $c) => $u[$c], $cols), $u['id']]);
+                } else {
+                    $insert('users', [$u]);
+                }
+            }
+            $switchOff = $maint->prepare("UPDATE users SET is_active = 0, username = ? WHERE id = ? AND role = 'staff'");
+            foreach ($then as $id => $u) {
+                if (!isset($now[(string) $id])) {   // only in the backup: off, and its username only if nobody has it now
+                    $name = in_array($u['username'], $now, true) ? mb_substr('old-' . $id . '-' . $u['username'], 0, 50) : $u['username'];
+                    $switchOff->execute([$name, $id]);
+                }
+            }
+            $insert('user_permissions', $a['user_permissions']);
+            $insert('user_activity', $a['user_activity']);
+            $maint->commit();
+        } catch (\Throwable $e) {
+            $maint->rollBack();
+            throw $e;
         }
     }
 

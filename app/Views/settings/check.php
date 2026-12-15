@@ -35,10 +35,11 @@ $badge = static fn (bool $good, string $bad): string => $good
                     <?php if ($c['total'] > 0): ?>
                         <ul class="small mt-2 mb-0">
                             <?php foreach ($c['rows'] as $i): ?>
-                                <li><a href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['item_code']) ?> · <?= e($i['name']) ?></a><?php if ($key === 'stock'): ?>:
+                                <li><?= item_link($i['id'], $i['item_code'] . ' · ' . $i['name']) ?><?php if ($key === 'stock'): ?>:
                                     shows <?= e(number_format((int) $i['shown'])) ?>, the movements add up to <?= e(number_format((int) $i['history'])) ?>
-                                <?php elseif ($key === 'prices'): ?>: shows capital <?= e(peso($i['capital_price'])) ?> and retail <?= e(peso($i['retail_price'])) ?>;
+                                <?php elseif ($key === 'prices' && can('capital.view') && can('retail_price.view')): ?>: shows capital <?= e(peso($i['capital_price'])) ?> and retail <?= e(peso($i['retail_price'])) ?>;
                                     <?= $i['new_capital_price'] === null ? 'no price history' : 'the history says ' . e(peso($i['new_capital_price'])) . ' and ' . e(peso($i['new_retail_price'])) ?>
+                                <?php elseif ($key === 'prices'): ?>: <?= $i['new_capital_price'] === null ? 'no price history' : 'the prices differ from the price history' ?>
                                 <?php endif; ?></li>
                             <?php endforeach; ?>
                         </ul>

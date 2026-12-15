@@ -15,7 +15,7 @@ use App\Services\ExpenseService;
 use App\Services\ReceiptService;
 use App\Services\Refused;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('expenses.view', 'expenses.edit');
 $db = Database::app();
 $expenses = new ExpenseService($db);
 $receipts = new ReceiptService($db);

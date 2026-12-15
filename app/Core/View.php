@@ -17,13 +17,15 @@ final class View
 
     /**
      * A page of the logged-in area: the view inside the main layout, with what the layout needs
-     * (administrator, sidebar entry and alert badge, one-time messages, theme).
+     * (account, sidebar entry and alert badge, one-time messages, theme). The sidebar shows only the pages the account may
+     * open, and the alert badge only with View Stock Alerts.
      */
     public static function page(string $view, array $data, string $active): void
     {
         $user = Auth::user();
         $db = Database::app();
-        $alerts = (new \App\Services\DashboardService($db, new \App\Services\SettingsService($db)))->alertCount();
+        $alerts = $user !== null && Auth::can('alerts.view')
+            ? (new \App\Services\DashboardService($db, new \App\Services\SettingsService($db)))->alertCount() : 0;
         self::render($view, $data + [
             'user' => $user, 'active' => $active, 'alertCount' => $alerts,
             'flash' => Flash::take(), 'theme' => Web::theme($user),

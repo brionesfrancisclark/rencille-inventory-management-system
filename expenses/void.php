@@ -15,7 +15,7 @@ use App\Core\Web;
 use App\Services\ExpenseService;
 use App\Services\Refused;
 
-$user = Auth::requireLogin();
+$user = Auth::requirePermission('expenses.view', 'expenses.void');
 $expenses = new ExpenseService(Database::app());
 $id = request_id(Web::isPost() ? $_POST : $_GET, 'id');
 $expense = $expenses->find($id);

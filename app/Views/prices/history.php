@@ -13,6 +13,11 @@ $base = array_filter($f, static fn ($v, $k) => !in_array($k, ['page', 'notice'],
 $filtered = array_diff_key($base, ['per_page' => 1]) !== [];
 $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
 $day = static fn (string $d): string => date('M j, Y', strtotime($d));
+// each money column only with its permission (capital.view, retail_price.view, profit.view)
+$canItems = can('items.view');
+$canCap = can('capital.view');
+$canRet = can('retail_price.view');
+$canPro = can('profit.view');
 $catName = null;
 $subName = null;
 foreach ($cats as $c) {
@@ -48,7 +53,7 @@ $summary = array_values(array_filter([
             <p class="filter-chip mb-2">
                 <i class="bi bi-funnel" aria-hidden="true"></i>
                 <?php if ($forItem !== null): ?>
-                    Only <span class="code-chip"><?= e($forItem['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $forItem['id'])) ?>"><?= e($forItem['name']) ?></a>
+                    Only <span class="code-chip"><?= e($forItem['item_code']) ?></span> <?php if ($canItems): ?><a class="item-link" href="<?= e(url('items/view.php?id=' . $forItem['id'])) ?>"><?= e($forItem['name']) ?></a><?php else: ?><span class="item-link"><?= e($forItem['name']) ?></span><?php endif; ?>
                 <?php else: ?>
                     Only item #<?= e($f['item']) ?> — this item does not exist (any more).
                 <?php endif; ?>
@@ -146,9 +151,9 @@ $summary = array_values(array_filter([
                 <tr>
                     <th scope="col" class="d-none d-lg-table-cell print-cell">Date</th>
                     <th scope="col">Item</th>
-                    <th scope="col" class="text-end d-none d-sm-table-cell print-cell">Capital</th>
-                    <th scope="col" class="text-end">Retail</th>
-                    <th scope="col" class="text-end">Profit/unit</th>
+                    <?php if ($canCap): ?><th scope="col" class="text-end d-none d-sm-table-cell print-cell">Capital</th><?php endif; ?>
+                    <?php if ($canRet): ?><th scope="col" class="text-end">Retail</th><?php endif; ?>
+                    <?php if ($canPro): ?><th scope="col" class="text-end">Profit/unit</th><?php endif; ?>
                     <th scope="col" class="d-none d-md-table-cell print-cell">Source and note</th>
                 </tr>
                 </thead>
@@ -159,16 +164,16 @@ $summary = array_values(array_filter([
                         <td class="d-none d-lg-table-cell print-cell text-nowrap"><?= e($when($p['changed_at'])) ?><span class="cell-note">by <?= e($p['user_name']) ?></span></td>
                         <td>
                             <span class="item-code"><?= e($p['item_code']) ?></span>
-                            <a class="item-link" href="<?= e(url('items/view.php?id=' . $p['item_id'])) ?>"><?= e($p['name']) ?></a>
+                            <?php if ($canItems): ?><a class="item-link" href="<?= e(url('items/view.php?id=' . $p['item_id'])) ?>"><?= e($p['name']) ?></a><?php else: ?><span class="item-link"><?= e($p['name']) ?></span><?php endif; ?>
                             <?php if ((int) $p['is_archived'] === 1): ?><span class="badge badge-archived">Archived</span><?php endif; ?>
                             <span class="cell-note"><?= e($p['category_name']) ?> › <?= e($p['subcategory_name']) ?></span>
                             <span class="cell-note d-lg-none print-hide"><?= e($when($p['changed_at'])) ?> · by <?= e($p['user_name']) ?></span>
-                            <span class="cell-note d-sm-none print-hide">Capital <?= price_pair($p['old_capital_price'], $p['new_capital_price'], false, true) ?></span>
+                            <?php if ($canCap): ?><span class="cell-note d-sm-none print-hide">Capital <?= price_pair($p['old_capital_price'], $p['new_capital_price'], false, true) ?></span><?php endif; ?>
                             <span class="cell-note d-md-none print-hide"><?= e($source) ?><?= $p['notes'] !== null ? ' · ' . e($p['notes']) : '' ?></span>
                         </td>
-                        <td class="text-end d-none d-sm-table-cell print-cell"><?= price_pair($p['old_capital_price'], $p['new_capital_price']) ?></td>
-                        <td class="text-end"><?= price_pair($p['old_retail_price'], $p['new_retail_price']) ?></td>
-                        <td class="text-end"><?= price_pair($p['old_profit'], (string) $p['new_profit'], true) ?></td>
+                        <?php if ($canCap): ?><td class="text-end d-none d-sm-table-cell print-cell"><?= price_pair($p['old_capital_price'], $p['new_capital_price']) ?></td><?php endif; ?>
+                        <?php if ($canRet): ?><td class="text-end"><?= price_pair($p['old_retail_price'], $p['new_retail_price']) ?></td><?php endif; ?>
+                        <?php if ($canPro): ?><td class="text-end"><?= price_pair($p['old_profit'], (string) $p['new_profit'], true) ?></td><?php endif; ?>
                         <td class="d-none d-md-table-cell print-cell note-cell">
                             <span class="source-label source-<?= e($p['source']) ?>"><?= e($source) ?></span>
                             <?php if ($p['notes'] !== null): ?><span class="cell-note"><?= e($p['notes']) ?></span><?php endif; ?>

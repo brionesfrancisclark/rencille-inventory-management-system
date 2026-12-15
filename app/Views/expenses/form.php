@@ -51,7 +51,7 @@ $groups = ['operating' => 'Business operating expenses', 'withdrawal' => 'Ownerâ
                             <?php endforeach; ?>
                         </select>
                         <div class="form-text" id="category_id-help">Ownerâ€™s personal withdrawals are kept apart: they are never added to the business expenses.
-                            <a href="<?= e(url('expenses/categories.php')) ?>">Manage categories</a></div>
+                            <?php if (can('expenses.categories')): ?><a href="<?= e(url('expenses/categories.php')) ?>">Manage categories</a><?php endif; ?></div>
                         <?= field_error($errors, 'category_id') ?>
                     </div>
                     <div class="row g-3 mb-3">
@@ -127,6 +127,6 @@ $groups = ['operating' => 'Business operating expenses', 'withdrawal' => 'Ownerâ
 
     <div class="d-flex flex-wrap gap-2">
         <button class="btn btn-primary" type="submit"><i class="bi bi-check2" aria-hidden="true"></i> <?= $creating ? 'Save expense' : 'Save changes' ?></button>
-        <a class="btn btn-outline-secondary" href="<?= e($creating ? url('expenses/index.php') : url('expenses/view.php?id=' . $expense['id'])) ?>">Cancel</a>
+        <a class="btn btn-outline-secondary" href="<?= e($creating ? url(can('expenses.view') ? 'expenses/index.php' : 'index.php') : url('expenses/view.php?id=' . $expense['id'])) ?>">Cancel</a>
     </div>
 </form>

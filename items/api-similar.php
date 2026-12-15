@@ -22,6 +22,9 @@ if (Auth::mustChangePassword()) {
     echo json_encode(['error' => 'Choose a new password first.']);
     exit;
 }
+if (!Auth::canAny('items.add', 'items.edit')) {   // update 0004: only the item form uses it
+    Auth::deny(['items.add', 'items.edit'], true);
+}
 $text = static function (string $key, int $max): ?string {
     $v = $_GET[$key] ?? '';
     if (!is_string($v) || !mb_check_encoding($v, 'UTF-8')) {

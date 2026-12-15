@@ -26,6 +26,11 @@ final class ReportPage
         'compatibility' => ['R7', 'Phone Compatibility', 'reports/compatibility.php', 'bi-phone', 'Each phone model with its registered parts, and cellphone parts with no model registered yet.'],
         'expenses' => ['R8', 'Expenses & Cash Outflow', 'reports/expenses.php', 'bi-wallet2', 'Business operating expenses by category and month by month, with the owner’s personal withdrawals kept apart. Recorded expenses, not the cash on hand.'],
     ];
+    /** The permission each report needs (update 0004; the report pages check it, the Reports page lists only these). */
+    public const PERMISSIONS = [
+        'valuation' => 'reports.valuation', 'stock-status' => 'reports.stock', 'reorder' => 'reports.stock', 'movements' => 'reports.stock',
+        'prices' => 'prices.reports', 'parts-profit' => 'reports.profit', 'compatibility' => 'reports.inventory', 'expenses' => 'expenses.reports',
+    ];
     /** Stock statuses R2 and R3 can be limited to. */
     public const STATUS = ['ok' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock'];
 
@@ -50,7 +55,8 @@ final class ReportPage
         View::page('reports/' . $key, $data + [
             'words' => self::words($fields, $f, $data['cats'], $data['brands']),
             'crumbs' => [['Dashboard', 'index.php'], ['Reports', 'reports/index.php']],
-            'actions' => '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>',
+            'actions' => Auth::can('reports.print')
+                ? '<button type="button" class="btn btn-outline-primary js-only" hidden data-print><i class="bi bi-printer" aria-hidden="true"></i> Print</button>' : '',
         ], 'reports');
     }
 

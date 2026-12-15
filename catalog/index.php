@@ -5,7 +5,7 @@ declare(strict_types=1);
 // when Settings -> Retail page allows it, the retail price. No login; this computer only (.htaccess: Require local).
 // Built only from CatalogService, which never reads capital prices, profit, stock values or item codes: none of these can
 // reach this page's HTML or its pictures' addresses. It has no link into the administrator's pages.
-// Staff mode (only for the logged-in owner, checked on the server: RetailStockService::staffUser): each item also shows
+// Staff mode (only for a login with View Retail Page, checked on the server: RetailStockService::staffUser): each item also shows
 // its code, the stock on hand and a Stock Out button (catalog/stock-out.php). These figures come from RetailStockService,
 // never through CatalogService, and are not read at all for anyone else.
 require dirname(__DIR__) . '/app/bootstrap.php';
@@ -29,10 +29,12 @@ $prices = $catalog->showsPrices();
 $f = CatalogService::filters($_GET, $prices);
 $r = $catalog->search($f);
 $staff = RetailStockService::staffUser() !== null;
+$shows = $staff ? RetailStockService::staffShows() : ['details' => false, 'stockOut' => false];
+$staff = $staff && ($shows['details'] || $shows['stockOut']);   // nothing extra to show: the customer's page
 View::render('catalog/index', [
     'title' => 'Products and parts', 'shop' => $shop, 'theme' => Web::theme(),
     'f' => $f, 'r' => $r, 'cats' => $catalog->categories(), 'prices' => $prices,
     'staff' => $staff, 'staffHidden' => !$staff && RetailStockService::customerView() && RetailStockService::loginOpen(),
     'onHand' => $staff ? (new RetailStockService($db))->onHand(array_column($r['rows'], 'id')) : [],
-    'flash' => $staff ? Flash::take() : [],
+    'flash' => $staff ? Flash::take() : [], 'shows' => $shows,
 ], 'catalog-layout');

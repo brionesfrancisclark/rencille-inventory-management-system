@@ -189,12 +189,13 @@ $textarea = static function (string $field, string $label, string $help) use ($v
                                 <?= $input('retail_price', 'Retail price (₱)', ['type' => 'text', 'inputmode' => 'decimal', 'autocomplete' => 'off', 'required' => true, 'placeholder' => '0.00', 'data-money' => 'retail'], 'What you sell one unit for.') ?>
                             </div>
                         </div>
-                    <?php else: ?>
+                    <?php elseif (can('capital.view') || can('retail_price.view')): ?>
                         <dl class="row mb-0 price-fixed">
-                            <dt class="col-6">Capital price</dt><dd class="col-6 text-end"><?= e(peso($item['capital_price'])) ?></dd>
-                            <dt class="col-6">Retail price</dt><dd class="col-6 text-end"><?= e(peso($item['retail_price'])) ?></dd>
+                            <?php if (can('capital.view')): ?><dt class="col-6">Capital price</dt><dd class="col-6 text-end"><?= e(peso($item['capital_price'])) ?></dd><?php endif; ?>
+                            <?php if (can('retail_price.view')): ?><dt class="col-6">Retail price</dt><dd class="col-6 text-end"><?= e(peso($item['retail_price'])) ?></dd><?php endif; ?>
                         </dl>
                     <?php endif; ?>
+                    <?php if (can('profit.view')): ?>
                     <div class="profit-preview mt-3<?= $profit !== null && Money::isNegative($profit) ? ' is-negative' : '' ?>" data-profit-box>
                         <span class="profit-label">Estimated profit per unit</span>
                         <output id="profit-preview" class="profit-value"<?= $creating ? ' for="capital_price retail_price"' : '' ?> aria-live="polite"><?= e($profit === null ? '—' : peso($profit)) ?></output>
@@ -202,7 +203,8 @@ $textarea = static function (string $field, string $label, string $help) use ($v
                             <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Retail price is below capital: this item would be sold at a loss.
                         </span>
                     </div>
-                    <?php if (!$creating): ?>
+                    <?php endif; ?>
+                    <?php if (!$creating && can('prices.change_retail')): ?>
                         <p class="form-text mt-2 mb-0">Prices change with <a href="<?= e(url('items/price.php?id=' . $item['id'])) ?>"><strong>Change price</strong></a>, so every change is recorded in the price history.</p>
                     <?php endif; ?>
                     <hr>

@@ -53,7 +53,7 @@ final class StockPage
         }
         if ((int) $item['is_archived'] === 1) {
             Flash::warning("Archived items cannot be used for $title. Restore it first.");
-            Web::redirect('items/view.php?id=' . $id);
+            Web::redirect(self::itemOr($id, $path));
         }
         $item['level'] = $item['low_stock_level'] !== null ? (int) $item['low_stock_level'] : (new SettingsService($db))->int('low_stock_default');
         return $item;
@@ -86,8 +86,24 @@ final class StockPage
         $m = $token === null ? null : (new InventoryService($db))->byToken($token);
         if ($m !== null) {
             Flash::info(self::alreadySaved($m));
-            Web::redirect('items/view.php?id=' . $m['item_id']);
+            Web::redirect(self::itemOr((int) $m['item_id']));
         }
+    }
+
+    /**
+     * The stock out reasons (code => label of $reasons) this account may record (update 0004): Sold, Lost and Used in Repair
+     * each need their own permission (Permissions::STOCK_OUT_REASONS); the others need only Perform Stock Out.
+     */
+    public static function outReasons(array $reasons): array
+    {
+        return array_filter($reasons, static fn (string $label, string $code): bool
+            => !isset(Permissions::STOCK_OUT_REASONS[$code]) || Auth::can(Permissions::STOCK_OUT_REASONS[$code]), ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Where to go after a stock form: the item's page, or $fallback for an account without View Items (update 0004). */
+    public static function itemOr(int $itemId, string $fallback = 'index.php'): string
+    {
+        return Auth::can('items.view') ? 'items/view.php?id=' . $itemId : $fallback;
     }
 
     /** "It is now out of stock." / "It is now low on stock (...)" after a movement ("still" after a stock in), or null when the stock is fine. */

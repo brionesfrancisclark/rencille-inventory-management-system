@@ -2,7 +2,7 @@
 /**
  * Retail page, the list (client-facing): search, main category, sort, one card per active item, pages.
  * Expects: $f (CatalogService::filters), $r (CatalogService::search: rows with only CatalogService::RETAIL_FIELDS, pager),
- * $cats, $prices (are retail prices shown), $shop; $staff (the logged-in owner in staff mode) and $onHand
+ * $cats, $prices (are retail prices shown), $shop; $staff (staff mode, RetailStockService::staffUser), $shows (staffShows) and $onHand
  * (RetailStockService::onHand: code and stock on hand of the listed items, empty unless $staff).
  */
 use App\Services\CatalogService;
@@ -89,7 +89,7 @@ $sorts = $prices ? CatalogService::SORTS : array_intersect_key(CatalogService::S
                         <?php endif; ?>
                     </div>
                     <?php if ($staff ?? false): ?>
-                        <?= App\Core\View::partial('catalog-stock', ['id' => $i['id'], 's' => $onHand[$i['id']] ?? null, 'large' => false]) ?>
+                        <?= App\Core\View::partial('catalog-stock', ['id' => $i['id'], 's' => $onHand[$i['id']] ?? null, 'large' => false, 'shows' => $shows]) ?>
                     <?php endif; ?>
                 </div>
             </li>

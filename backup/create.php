@@ -9,7 +9,7 @@ use App\Core\Flash;
 use App\Core\Web;
 use App\Services\BackupService;
 
-Auth::requireLogin();
+Auth::requirePermission('backup.view', 'backup.create');
 if (!Web::isPost()) {
     Web::redirect('backup/index.php');
 }

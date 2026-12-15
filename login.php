@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 // Login (docs/PLAN.md M1; tests A3-A5). The same message for a wrong username and a wrong password.
+// Update 0004: staff accounts log in here too. A staff account the administrator switched off is refused (only after the
+// right password, so the message tells nothing to someone guessing), and counts as a failed attempt.
 require __DIR__ . '/app/bootstrap.php';
 
 use App\Core\Auth;
@@ -34,16 +36,19 @@ if (Web::isPost()) {
         http_response_code(422);
     } else {
         $user = $users->checkPassword($username, $password);
-        $users->recordAttempt($username, $ip, $user !== null);
-        if ($user !== null) {
+        $off = $user !== null && $user['role'] !== 'admin' && (int) $user['is_active'] !== 1;
+        $users->recordAttempt($username, $ip, $user !== null && !$off);
+        if ($user !== null && !$off) {
             Auth::login($user);
             $users->recordLogin((int) $user['id']);
+            $users->log((int) $user['id'], null, 'login', null);
             Flash::success('Welcome, ' . $user['full_name'] . '.');
             Web::redirect(Auth::takeNext());
         }
         $wait = $users->lockedSeconds($ip);
-        $error = $wait > 0 ? Auth::lockMessage($wait) : 'Wrong username or password.';
-        http_response_code($wait > 0 ? 429 : 401);
+        $error = $wait > 0 ? Auth::lockMessage($wait)
+            : ($off ? 'This account is switched off. Ask the administrator to switch it on again.' : 'Wrong username or password.');
+        http_response_code($wait > 0 ? 429 : ($off ? 403 : 401));
     }
 }
 
