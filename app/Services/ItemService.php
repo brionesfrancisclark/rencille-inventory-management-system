@@ -15,6 +15,8 @@ use PDO;
  *    opening stock movement (when the opening quantity is above 0) and its initial price row.
  *  - Edit: details only. The code, the quantity and the prices never change here (they have their own
  *    forms in later phases, so every change is recorded).
+ *  - Image (update 0002): an image address or an uploaded picture, read and stored by ItemImageService; this
+ *    class only saves the two columns (image_url, image_file) with the rest of the item.
  *  - Exact duplicate (same subcategory, name, brand, model number, specifications, ignoring case, extra
  *    spaces and blank lines) = refused, also when the existing item is archived. The database's unique
  *    identity key settles it even when two saves happen at the same moment.
@@ -40,6 +42,7 @@ final class ItemService
         'capital' => ['Capital price', 'i.capital_price'],
         'retail' => ['Retail price', 'i.retail_price'],
         'profit' => ['Profit per unit', '(i.retail_price - i.capital_price)'],
+        'value' => ['Total capital value', '(i.quantity * i.capital_price)'],
         'updated' => ['Last changed', 'i.updated_at'],
     ];
     public const PER_PAGE = [25, 50, 100];
@@ -291,14 +294,15 @@ final class ItemService
             $st = $this->db->prepare(
                 'INSERT INTO inventory_items (item_code, name, name_key, identity_hash, subcategory_id, brand, model_number, unit,
                                               capital_price, retail_price, quantity, low_stock_level, description,
-                                              specifications, compatibility_notes)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)'
+                                              specifications, compatibility_notes, image_url, image_file)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?)'
             );
             $st->execute([
                 $code, $d['name'], self::nameKey($d['name']),
                 self::identityHash($d['subcategory_id'], $d['name'], $d['brand'], $d['model_number'], $d['specifications']),
                 $d['subcategory_id'], $d['brand'], $d['model_number'], $d['unit'], $d['capital_price'], $d['retail_price'],
                 $d['low_stock_level'], $d['description'], $d['specifications'], $d['compatibility_notes'],
+                $d['image_url'] ?? null, $d['image_file'] ?? null,
             ]);
             $id = (int) $this->db->lastInsertId();
             $this->inventory->recordOpening($id, $d['opening_qty'], $d['capital_price'], $userId);
@@ -317,7 +321,10 @@ final class ItemService
         }
     }
 
-    /** Saves the details of an active item. Code, quantity and prices are never changed here (B6). */
+    /**
+     * Saves the details of an active item. Code, quantity and prices are never changed here (B6). The image columns are
+     * saved only when $d has them (image_url and image_file, from ItemImageService::readForm).
+     */
     public function update(int $id, array $d): void
     {
         $this->db->beginTransaction();
@@ -366,17 +373,19 @@ final class ItemService
                     }
                 }
             }
+            $image = array_key_exists('image_url', $d) && array_key_exists('image_file', $d);
             $st = $this->db->prepare(
                 'UPDATE inventory_items SET name = ?, name_key = ?, identity_hash = ?, subcategory_id = ?, brand = ?, model_number = ?,
-                        unit = ?, low_stock_level = ?, description = ?, specifications = ?, compatibility_notes = ?
+                        unit = ?, low_stock_level = ?, description = ?, specifications = ?, compatibility_notes = ?'
+                . ($image ? ', image_url = ?, image_file = ?' : '') . '
                   WHERE id = ?'
             );
-            $st->execute([
+            $st->execute(array_merge([
                 $d['name'], self::nameKey($d['name']),
                 self::identityHash($d['subcategory_id'], $d['name'], $d['brand'], $d['model_number'], $d['specifications']),
                 $d['subcategory_id'], $d['brand'], $d['model_number'], $d['unit'], $d['low_stock_level'], $d['description'],
-                $d['specifications'], $d['compatibility_notes'], $id,
-            ]);
+                $d['specifications'], $d['compatibility_notes'],
+            ], $image ? [$d['image_url'], $d['image_file']] : [], [$id]));
             $this->db->commit();
         } catch (\PDOException $e) {
             $this->db->rollBack();
@@ -508,7 +517,8 @@ final class ItemService
         $order = self::SORTS[$f['sort']][1] . " $dir, i.id $dir";
         $st = $this->db->prepare(
             "SELECT i.id, i.item_code, i.name, i.brand, i.model_number, i.unit, i.quantity, i.capital_price, i.retail_price,
-                    i.retail_price - i.capital_price AS profit, i.is_archived, COALESCE(i.low_stock_level, ?) AS level,
+                    i.retail_price - i.capital_price AS profit, i.quantity * i.capital_price AS stock_value, i.is_archived,
+                    COALESCE(i.low_stock_level, ?) AS level, i.image_url, i.image_file,
                     s.name AS subcategory_name, c.name AS category_name
              $from ORDER BY $order LIMIT " . $pager->perPage . ' OFFSET ' . (($pager->page - 1) * $pager->perPage)
         );

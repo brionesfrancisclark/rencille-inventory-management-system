@@ -4,7 +4,7 @@ declare(strict_types=1);
 /*
  * Builds the deployment ZIP: only what the shop's computer needs, in the folder "rencille", plus START-HERE.txt and a list
  * of all files with their SHA-256. Not in it: tests, plans, test results, screenshots, and nothing made on this computer
- * (app/config.php, backups, logs, sessions, passwords). What goes in is a list of what is allowed, not of what is left out.
+ * (app/config.php, backups, item pictures, logs, sessions, passwords). What goes in is a list of what is allowed, not of what is left out.
  * The same files always give the same ZIP, byte for byte.
  *
  *   php tests/make-deployment.php <new file.zip>
@@ -16,9 +16,9 @@ if (PHP_SAPI !== 'cli' || $argc !== 2) {
 }
 $root = dirname(__DIR__);
 $zip = $argv[1];
-$folders = ['alerts', 'app', 'assets', 'backup', 'categories', 'compatibility', 'database', 'items', 'prices', 'reports', 'settings', 'stock', 'tools'];
+$folders = ['alerts', 'app', 'assets', 'backup', 'catalog', 'categories', 'compatibility', 'database', 'items', 'prices', 'reports', 'settings', 'stock', 'tools'];
 $single = ['.htaccess', 'index.php', 'login.php', 'logout.php', 'setup.php', 'theme.php', 'docs/.htaccess', 'docs/INSTALLATION.md', 'docs/USER-GUIDE.md', 'storage/.htaccess'];
-foreach (['backups', 'logs', 'sessions', 'test-db'] as $s) {
+foreach (['backups', 'item-images', 'logs', 'sessions', 'test-db'] as $s) {
     array_push($single, "storage/$s/.htaccess", "storage/$s/.gitkeep");
 }
 $types = '/(^|\/)(\.htaccess|\.gitkeep|LICENSE[^\/]*)$|\.(php|css|js|svg|png|ico|woff2?|sql|bat)$|^docs\/[A-Z-]+\.md$/';

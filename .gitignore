@@ -1,8 +1,9 @@
 # Real configuration with database passwords (app/config.example.php is the template).
 /app/config.php
 
-# Data made on this computer: backups, logs, sessions, test-database passwords.
+# Data made on this computer: backups, item pictures, logs, sessions, test-database passwords.
 /storage/backups/*
+/storage/item-images/*
 /storage/logs/*
 /storage/sessions/*
 /storage/test-db/*

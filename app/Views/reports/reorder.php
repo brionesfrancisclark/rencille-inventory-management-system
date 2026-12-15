@@ -15,9 +15,9 @@ $n = $r['counts'];
                 <tbody>
                 <?php foreach ($r['rows'] as $i): ?>
                     <tr>
-                        <td><span class="item-code"><?= e($i['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a>
+                        <td><div class="item-cell"><?= item_image($i, 'item-thumb item-thumb-sm') ?><div class="item-cell-text"><span class="item-code"><?= e($i['item_code']) ?></span> <a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a>
                             <?php if ($i['brand'] !== null || $i['model_number'] !== null): ?><span class="cell-note"><?= e(implode(' · ', array_filter([$i['brand'], $i['model_number']], static fn ($x) => $x !== null))) ?></span><?php endif; ?>
-                            <span class="cell-note d-md-none print-hide"><?= e($i['category_name']) ?> › <?= e($i['subcategory_name']) ?></span></td>
+                            <span class="cell-note d-md-none print-hide"><?= e($i['category_name']) ?> › <?= e($i['subcategory_name']) ?></span></div></div></td>
                         <td class="d-none d-md-table-cell print-cell"><?= e($i['category_name']) ?> <span class="cell-note">› <?= e($i['subcategory_name']) ?></span></td>
                         <td class="text-end text-nowrap"><?= e(number_format((int) $i['quantity'])) ?> <?= e($i['unit']) ?></td>
                         <td class="text-end d-none d-sm-table-cell print-cell"><?= e(number_format((int) $i['level'])) ?><?= (int) $i['default_level'] === 1 ? '<span class="cell-note">default</span>' : '' ?></td>

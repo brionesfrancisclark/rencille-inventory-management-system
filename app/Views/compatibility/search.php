@@ -13,11 +13,16 @@ $partRow = static function (array $p, ?string $actions) : string {
     ob_start(); ?>
     <tr>
         <td>
+            <div class="item-cell">
+            <?= item_image($p) ?>
+            <div class="item-cell-text">
             <span class="item-code"><?= e($p['item_code']) ?></span>
             <a class="item-link" href="<?= e(url('items/view.php?id=' . $p['id'])) ?>"><?= e($p['name']) ?></a>
             <?php if (($p['notes'] ?? null) !== null): ?><span class="cell-note link-note"><i class="bi bi-chat-left-text" aria-hidden="true"></i> <?= e($p['notes']) ?></span><?php endif; ?>
             <span class="cell-note d-md-none"><?= e($p['category_name']) ?> › <?= e($p['subcategory_name']) ?></span>
             <span class="cell-note d-sm-none">Retail <?= e(peso($p['retail_price'])) ?></span>
+            </div>
+            </div>
         </td>
         <td class="d-none d-md-table-cell"><?= e($p['category_name']) ?> <span class="cell-note">› <?= e($p['subcategory_name']) ?></span></td>
         <td class="text-end text-nowrap"><?= e(number_format((int) $p['quantity'])) ?> <?= e($p['unit']) ?><span class="d-block"><?= status_badge($status) ?></span></td>

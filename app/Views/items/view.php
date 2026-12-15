@@ -2,11 +2,13 @@
 /**
  * Item page (docs/PLAN.md Section 10). Expects: $item (ItemService::find), $level (its low-stock level),
  * $levelIsDefault, $movements (the latest movements), $moveCount (all movements), $prices (the latest price rows), $priceCount
- * (all price rows), $canDelete, $justAdded;
+ * (all price rows), $canDelete, $justAdded, $onCatalog (is the item shown on the retail page for customers);
  * $compat (cellphone parts: links, blocker, find, found, suggest, brands; null otherwise).
+ * Capital price, profit and total capital value are shown here only: this page needs the administrator's login.
  */
 use App\Core\Money;
 use App\Services\InventoryService;
+use App\Services\ItemImageService;
 
 $archived = (int) $item['is_archived'] === 1;
 $qty = (int) $item['quantity'];
@@ -16,6 +18,7 @@ $isPhone = $item['detail_type'] === 'phone_compatibility';
 $moveLabels = InventoryService::TYPES;
 $sourceLabels = App\Services\PriceService::SOURCES;
 $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
+$imageSrc = ItemImageService::src($item);
 ?>
 <div class="item-head mb-3">
     <div class="item-meta">
@@ -45,6 +48,9 @@ $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
         <?php if ($canDelete): ?>
             <a class="btn btn-outline-danger btn-sm" href="<?= e(url('items/delete.php?id=' . $item['id'])) ?>"><i class="bi bi-trash" aria-hidden="true"></i> Delete</a>
         <?php endif; ?>
+        <?php if ($onCatalog): ?>
+            <a class="btn btn-outline-secondary btn-sm" href="<?= e(url('catalog/item.php?id=' . $item['id'])) ?>" target="_blank" rel="noopener"><i class="bi bi-shop-window" aria-hidden="true"></i> Retail page<span class="visually-hidden"> (opens in a new tab)</span></a>
+        <?php endif; ?>
     </div>
 </div>
 
@@ -59,10 +65,10 @@ $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
     <?php
     $cards = [
         ['On hand', number_format($qty) . ' ' . $item['unit'], 'bi-stack', 'Low-stock level ' . $level . ($levelIsDefault ? ' (default)' : '')],
-        ['Capital price', peso($item['capital_price']), 'bi-safe', 'Cost of one unit'],
+        ['Capital price', peso($item['capital_price']), 'bi-safe', 'Cost of one unit (puhunan)'],
         ['Retail price', peso($item['retail_price']), 'bi-tags', 'Selling price of one unit'],
         ['Profit per unit', peso($profit), 'bi-graph-up-arrow', Money::isNegative($profit) ? 'Retail is below capital' : 'Retail minus capital'],
-        ['Stock value', peso(Money::times((string) $item['capital_price'], $qty)), 'bi-cash-stack', 'Retail value ' . peso(Money::times((string) $item['retail_price'], $qty))],
+        ['Total capital value', peso(Money::times((string) $item['capital_price'], $qty)), 'bi-cash-stack', 'Retail value ' . peso(Money::times((string) $item['retail_price'], $qty))],
     ];
     ?>
     <?php foreach ($cards as $i => [$label, $value, $icon, $hint]): ?>
@@ -84,6 +90,24 @@ $when = static fn (string $dt): string => date('M j, Y g:i A', strtotime($dt));
         <div class="card h-100">
             <div class="card-header"><h2 class="card-title" id="details-title"><i class="bi bi-card-text" aria-hidden="true"></i> Details</h2></div>
             <div class="card-body">
+                <div class="item-photo-row mb-3">
+                    <?php if ($imageSrc !== null): ?>
+                        <a class="item-photo-link" href="<?= e($imageSrc) ?>" target="_blank" rel="noopener noreferrer" title="Open the picture in a new tab"><?= item_image($item, 'item-photo-img', 'admin', 'Picture of ' . $item['name']) ?></a>
+                    <?php else: ?>
+                        <?= item_image($item, 'item-photo-img') ?>
+                    <?php endif; ?>
+                    <p class="cell-note mb-0">
+                        <?php if (($item['image_file'] ?? null) !== null): ?>
+                            Uploaded picture.
+                        <?php elseif (($item['image_url'] ?? null) !== null): ?>
+                            Picture from an image address:
+                            <a href="<?= e($item['image_url']) ?>" target="_blank" rel="noopener noreferrer" class="text-break"><?= e(mb_strimwidth($item['image_url'], 0, 70, '…')) ?></a>
+                            <span class="d-block">It shows only while this computer is online.</span>
+                        <?php else: ?>
+                            No picture yet<?= $archived ? '.' : ' — <a href="' . e(url('items/edit.php?id=' . $item['id'])) . '#image-title">add one</a>.' ?>
+                        <?php endif; ?>
+                    </p>
+                </div>
                 <dl class="detail-list mb-0">
                     <dt>Item code</dt><dd><span class="code-chip"><?= e($item['item_code']) ?></span> <span class="text-body-secondary small">permanent</span></dd>
                     <dt>Category</dt><dd><?= e($item['category_name']) ?> › <?= e($item['subcategory_name']) ?></dd>

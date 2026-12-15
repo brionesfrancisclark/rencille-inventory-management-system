@@ -104,7 +104,7 @@ final class ReportService
         $c = array_map('intval', $st->fetch());
         $st = $this->db->prepare(
             "SELECT i.id, i.item_code, i.name, i.brand, i.model_number, i.unit, i.quantity, COALESCE(i.low_stock_level, ?) AS level,
-                    i.low_stock_level IS NULL AS default_level, s.name AS subcategory_name, c.name AS category_name
+                    i.low_stock_level IS NULL AS default_level, i.image_url, i.image_file, s.name AS subcategory_name, c.name AS category_name
              $from ORDER BY " . ($emptyFirst ? 'i.quantity > 0, ' : '') . 'c.sort_order, c.name, s.sort_order, s.name, i.name, i.id LIMIT ' . self::ROW_LIMIT
         );
         $st->execute(array_merge([$lowDefault], $params));

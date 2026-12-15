@@ -10,16 +10,19 @@ use App\Core\Database;
 use App\Core\Flash;
 use App\Core\View;
 use App\Core\Web;
+use App\Services\ItemImageService;
 use App\Services\ItemService;
 use App\Services\Refused;
 
 Auth::requireLogin();
-$items = new ItemService(Database::app());
+$db = Database::app();
+$items = new ItemService($db);
 $id = request_id(Web::isPost() ? $_POST : $_GET, 'id');
 
 if (Web::isPost()) {
     try {
         $item = $items->delete($id);
+        (new ItemImageService($db))->delete($item['image_file'] ?? null);   // its uploaded picture goes with it
         Flash::success("{$item['item_code']} \"{$item['name']}\" was deleted. Its code {$item['item_code']} stays reserved and will not be used again.");
         Web::redirect('items/index.php');
     } catch (Refused $r) {

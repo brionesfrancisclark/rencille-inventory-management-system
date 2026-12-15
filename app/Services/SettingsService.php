@@ -21,7 +21,7 @@ final class SettingsService
      */
     public const LOGIN_FAILURES_AFTER_ID = 'login_failures_after_id';
 
-    /** section => field => [label, kind, min, max]; kind 'text' (characters) or 'int' (value). */
+    /** section => field => [label, kind, min, max]; kind 'text' (characters), 'int' (value) or 'bool' (a tick box: '1' or '0'). */
     public const SECTIONS = [
         'business' => [
             'business_name'    => ['Business name', 'text', 1, 150],
@@ -37,6 +37,10 @@ final class SettingsService
         'backup' => [
             'backup_reminder_days' => ['Remind me to back up after this many days', 'int', 1, 365],
         ],
+        'catalog' => [
+            'catalog_enabled'     => ['Turn on the retail page for customers', 'bool', 0, 1],
+            'catalog_show_prices' => ['Show retail prices on the retail page', 'bool', 0, 1],
+        ],
     ];
 
     public const DEFAULTS = [
@@ -47,6 +51,8 @@ final class SettingsService
         'session_idle_minutes' => '30',
         'backup_reminder_days' => '7',
         'last_backup_at' => '',
+        'catalog_enabled' => '1',       // not seeded: these two defaults apply until the owner saves the Retail page tab
+        'catalog_show_prices' => '1',
         self::PASSWORD_RESET_PENDING => '',
     ];
 
@@ -95,7 +101,11 @@ final class SettingsService
         $v = new Validator($input);
         $values = [];
         foreach (self::SECTIONS[$section] as $key => [$label, $kind, $min, $max]) {
-            $values[$key] = $kind === 'int' ? (string) $v->int($key, $label, $min, $max) : $v->text($key, $label, $min, $max);
+            $values[$key] = match ($kind) {
+                'int' => (string) $v->int($key, $label, $min, $max),
+                'bool' => $v->ticked($key) ? '1' : '0',
+                default => $v->text($key, $label, $min, $max),
+            };
         }
         return [$values, $v->errors()];
     }

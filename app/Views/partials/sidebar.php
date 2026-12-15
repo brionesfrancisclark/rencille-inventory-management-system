@@ -1,13 +1,16 @@
 <?php
 /**
  * Sidebar (docs/PLAN.md Section 10). Alerts shows the number of low and out-of-stock items (M15). Expects: $active (key of the current page), $alertCount.
+ * Retail Page opens the customers' page (catalog/) in a new tab: it shows no capital prices or profit.
  */
+$newTab = ['catalog' => true];
 $groups = [
     '' => [['dashboard', 'Dashboard', 'bi-speedometer2', 'index.php', null]],
     'Inventory' => [
         ['items', 'All Items', 'bi-box-seam', 'items/index.php', null],
         ['item-add', 'Add Item', 'bi-plus-square', 'items/create.php', null],
         ['categories', 'Categories', 'bi-diagram-3', 'categories/index.php', null],
+        ['catalog', 'Retail Page', 'bi-shop-window', 'catalog/index.php', null],
     ],
     'Phone compatibility' => [
         ['phone-search', 'Search by Phone Model', 'bi-phone', 'compatibility/index.php', null],
@@ -43,8 +46,9 @@ $groups = [
                 <?php foreach ($links as [$key, $label, $icon, $href, $phase]): ?>
                     <li class="nav-item">
                         <?php if ($href !== null): ?>
-                            <a class="nav-link<?= $active === $key ? ' active' : '' ?>" href="<?= e(url($href)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>>
-                                <i class="bi <?= e($icon) ?>" aria-hidden="true"></i><span><?= e($label) ?></span>
+                            <a class="nav-link<?= $active === $key ? ' active' : '' ?>" href="<?= e(url($href)) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?><?= isset($newTab[$key]) ? ' target="_blank" rel="noopener"' : '' ?>>
+                                <i class="bi <?= e($icon) ?>" aria-hidden="true"></i><span><?= e($label) ?><?= isset($newTab[$key]) ? '<span class="visually-hidden"> (opens in a new tab)</span>' : '' ?></span>
+                                <?php if (isset($newTab[$key])): ?><i class="bi bi-box-arrow-up-right nav-ext ms-auto" aria-hidden="true"></i><?php endif; ?>
                                 <?php if ($key === 'alerts' && $alertCount > 0): ?>
                                     <span class="badge rounded-pill badge-alert ms-auto" title="Low or out of stock"><?= e(number_format($alertCount)) ?><span class="visually-hidden"> low or out of stock</span></span>
                                 <?php endif; ?>

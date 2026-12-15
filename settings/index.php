@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-// Settings: business details, inventory defaults, security, backup reminder (M17).
+// Settings: business details, inventory defaults, security, backup reminder, retail page (M17).
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Auth;

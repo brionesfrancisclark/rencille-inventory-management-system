@@ -3,12 +3,13 @@ declare(strict_types=1);
 
 // Item page (docs/PLAN.md M3, Section 10): details, figures, specifications or compatible models (Phase 5), history
 // (Phase 6: the Price history tab with profit before and after, and Change price; Phase 7: Stock in / out / Adjust and the
-// Movements tab with before, after and the price charged).
+// Movements tab with before, after and the price charged). Also the item's picture and a link to its retail page.
 require dirname(__DIR__) . '/app/bootstrap.php';
 
 use App\Core\Auth;
 use App\Core\Database;
 use App\Core\View;
+use App\Services\CatalogService;
 use App\Services\CompatibilityService;
 use App\Services\InventoryService;
 use App\Services\ItemService;
@@ -48,6 +49,7 @@ View::page('items/view', [
     'canDelete' => $items->deleteBlocker($id) === null,
     'justAdded' => isset($_GET['added']),
     'compat' => $compat,
+    'onCatalog' => (int) $item['is_archived'] === 0 && (new CatalogService($db))->enabled(),
     'scripts' => $compat !== null ? ['js/compatibility.js'] : [],
     'crumbs' => [['Dashboard', 'index.php'], ['All Items', 'items/index.php']],
 ], 'items');

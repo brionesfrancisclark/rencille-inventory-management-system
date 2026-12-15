@@ -1,6 +1,7 @@
 <?php
 /**
  * All Items (docs/PLAN.md Section 10): filter bar, table, totals of the filtered list, pages.
+ * Each row shows the item's picture (or the placeholder) and its total capital value (on hand x capital price).
  * A search also says why each item matched (M13). Expects: $f (ItemService::filters), $r (ItemService::search), $cats (CategoryService::filterChoices).
  */
 use App\Services\ItemService;
@@ -129,6 +130,7 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                     <th scope="col" class="d-none d-lg-table-cell">Category</th>
                     <?= $sortHead('qty', 'On hand', 'text-end') ?>
                     <?= $sortHead('capital', 'Capital', 'text-end d-none d-md-table-cell') ?>
+                    <?= $sortHead('value', 'Total capital', 'text-end d-none d-md-table-cell') ?>
                     <?= $sortHead('retail', 'Retail', 'text-end d-none d-sm-table-cell') ?>
                     <?= $sortHead('profit', 'Profit/unit', 'text-end d-none d-sm-table-cell') ?>
                     <th scope="col" class="text-end d-none d-md-table-cell"><span class="visually-hidden">Actions</span></th>
@@ -139,6 +141,9 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                     <?php $status = stock_status((int) $i['quantity'], (int) $i['level'], (int) $i['is_archived'] === 1); ?>
                     <tr>
                         <td>
+                            <div class="item-cell">
+                            <?= item_image($i) ?>
+                            <div class="item-cell-text">
                             <span class="item-code"><?= e($i['item_code']) ?></span>
                             <a class="item-link" href="<?= e(url('items/view.php?id=' . $i['id'])) ?>"><?= e($i['name']) ?></a>
                             <?php if ($i['brand'] !== null || $i['model_number'] !== null): ?>
@@ -151,6 +156,8 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                                 <?php foreach ($why['quotes'] as [$label, $text]): ?><span class="cell-note match-note"><i class="bi bi-card-text" aria-hidden="true"></i> <?= e($label) ?>: “<?= e($text) ?>”</span><?php endforeach; ?>
                                 <?php if ($why['models'] !== []): ?><span class="cell-note match-note"><i class="bi bi-phone" aria-hidden="true"></i> Compatible with <?= e(implode(', ', $why['models'])) ?><?= $why['more'] > 0 ? ' and ' . e($why['more']) . ' more' : '' ?> — registered</span><?php endif; ?>
                             <?php endif; ?>
+                            </div>
+                            </div>
                         </td>
                         <td class="d-none d-lg-table-cell"><?= e($i['category_name']) ?> <span class="cell-note">› <?= e($i['subcategory_name']) ?></span></td>
                         <td class="text-end text-nowrap">
@@ -158,6 +165,7 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                             <span class="d-block"><?= status_badge($status) ?></span>
                         </td>
                         <td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['capital_price'])) ?></td>
+                        <td class="text-end text-nowrap d-none d-md-table-cell"><?= e(peso($i['stock_value'])) ?></td>
                         <td class="text-end text-nowrap d-none d-sm-table-cell"><?= e(peso($i['retail_price'])) ?></td>
                         <td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with((string) $i['profit'], '-') ? ' money-negative' : '' ?>"><?= e(peso($i['profit'])) ?></td>
                         <td class="text-end text-nowrap d-none d-md-table-cell">
@@ -178,7 +186,8 @@ $sortHead = static function (string $key, string $label, string $class = '') use
                     <th scope="row">Totals of the <?= e(number_format($pager->total)) ?> listed item<?= $pager->total === 1 ? '' : 's' ?><span class="cell-note d-sm-none">retail value <?= e(peso($r['totals']['retail'])) ?></span><span class="cell-note d-sm-none<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>">potential profit <?= e(peso($r['totals']['profit'])) ?></span></th>
                     <td class="d-none d-lg-table-cell"></td>
                     <td class="text-end text-nowrap"><?= e(number_format($r['totals']['units'])) ?> units</td>
-                    <td class="text-end text-nowrap d-none d-md-table-cell"><span class="cell-note">stock value</span><?= e(peso($r['totals']['capital'])) ?></td>
+                    <td class="d-none d-md-table-cell"></td>
+                    <td class="text-end text-nowrap d-none d-md-table-cell"><span class="cell-note">total capital value</span><?= e(peso($r['totals']['capital'])) ?></td>
                     <td class="text-end text-nowrap d-none d-sm-table-cell"><span class="cell-note">retail value</span><?= e(peso($r['totals']['retail'])) ?></td>
                     <td class="text-end text-nowrap d-none d-sm-table-cell<?= str_starts_with($r['totals']['profit'], '-') ? ' money-negative' : '' ?>"><span class="cell-note">potential profit</span><?= e(peso($r['totals']['profit'])) ?></td>
                     <td class="d-none d-md-table-cell"></td>

@@ -647,7 +647,7 @@ A second such row since Phase 4: `login_failures_after_id`, the highest `login_a
 | `database/schema.sql` | Always the **complete current design**, used for fresh installs. It ends by recording its version in `schema_migrations`, so even a database created by importing it in phpMyAdmin knows its version. The triggers use `DELIMITER $$` blocks, which phpMyAdmin, the `mysql` client and `install-db.php` all understand |
 | `database/seed.sql` | Starting data. Loaded only on a fresh install |
 | `database/migrations/0001_initial.sql` | Identical to schema.sql version 0001 |
-| `database/migrations/0002_*.sql` … | Future changes, one file per change, never edited after release. Each ends with `INSERT INTO schema_migrations (version) VALUES ('0002')` |
+| `database/migrations/0002_item_images.sql` | Item pictures (Section 12). Each later change gets its own file, never edited after release, ending with `INSERT INTO schema_migrations (version) VALUES ('NNNN')` |
 
 **`tools/install-db.php`** (run by `tools/setup.bat`):
 
@@ -901,3 +901,30 @@ One gap was found and fixed while building this. The first version of the rights
 **Not tested in this design round:**
 - the real `install-db.php` and `BackupService`, which did not exist yet. They were tested when they were built, in Phases 2 and 9 (`docs/TESTING.md`);
 - a failure of the rollback itself (see step 8 in Section 8).
+
+## 12. Update 0002: item pictures (2026-12-15)
+
+`database/migrations/0002_item_images.sql`, applied by `tools/setup.bat` (a backup is made first when items exist).
+`database/schema.sql` is version 0002: version 0001 plus this change, in the same column and constraint order, so a fresh
+install and an updated database have the identical table definition (backups compare it).
+
+| Change to `inventory_items` | Meaning |
+|---|---|
+| `image_url VARCHAR(1000) NULL` after `compatibility_notes` | the address of a picture on the internet (`http://` or `https://`) |
+| `image_file VARCHAR(40) ASCII NULL` after `image_url` | the name of an uploaded picture in `storage/item-images` (32 random hex digits + `.jpg`/`.png`/`.webp`) |
+| `ck_items_image_one` | at most one of the two is set |
+| `ck_items_image_url` | an address must start with `http://` or `https://` |
+| `ck_items_image_file` | a file name must be one the system made (no paths, no other extensions) |
+
+- **Nothing existing changes:** both columns are added empty (`NULL`, meaning "no picture"). No row is rewritten, and no
+  other table, trigger, item code, stock movement, price-history or costing record is touched. No other structure changes.
+- **Rights:** the app account's table rights (`AppRights::TABLE_RIGHTS`) already cover new columns of `inventory_items`.
+- **Backups:** a version-0001 backup is updated to 0002 when it is restored (`BackupService::migrate`). The backup file
+  holds the picture columns but not the uploaded files themselves; `docs/INSTALLATION.md` says to copy
+  `storage/item-images` when moving to another computer.
+- **Uploaded files:** checked by content (JPEG/PNG/WEBP signature, `getimagesize`, `finfo`), size (5 MB) and dimensions
+  (4000 px), re-saved through GD when available (which drops anything hidden in the file), stored under a random name in
+  `storage/item-images` (never served directly: `Require all denied`), and sent only through `items/image.php`
+  (login required) or `catalog/image.php` (active items only, retail page turned on).
+- **Retail page:** `catalog/` reads items only through `CatalogService`, whose queries never select `capital_price` and
+  whose rows keep only an allowlist of retail fields. Capital prices, profit and stock values cannot reach it.

@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings tabs for system settings (docs/PLAN.md M17). Expects: $tab (business|inventory|security|backup),
+ * Settings tabs for system settings (docs/PLAN.md M17). Expects: $tab (business|inventory|security|backup|catalog),
  * $values (current or submitted values), $errors.
  */
 $help = [
@@ -8,6 +8,8 @@ $help = [
     'inventory' => 'Items without their own low-stock level use this one. An item is "low" when its quantity is above 0 and at or below its level.',
     'security' => 'After this many minutes without a click, the next click asks you to log in again (5 to 240 minutes).',
     'backup' => 'The dashboard reminds you to make a backup when the last one is older than this.',
+    'catalog' => 'The retail page shows customers the active items with their picture, description, specifications and availability. '
+        . 'It never shows capital prices, profit, stock values or item codes. It needs no login and opens on this computer only.',
 ];
 ?>
 <?= App\Core\View::partial('settings-tabs', ['tab' => $tab]) ?>
@@ -19,12 +21,18 @@ $help = [
             <input type="hidden" name="section" value="<?= e($tab) ?>">
             <?php foreach (App\Services\SettingsService::SECTIONS[$tab] as $key => [$label, $kind, $min, $max]): ?>
                 <div class="mb-3">
-                    <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?></label>
-                    <?php if ($kind === 'int'): ?>
+                    <?php if ($kind === 'bool'): ?>
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" role="switch" id="<?= e($key) ?>" name="<?= e($key) ?>" value="1"<?= ($values[$key] ?? '') === '1' ? ' checked' : '' ?>>
+                            <label class="form-check-label" for="<?= e($key) ?>"><?= e($label) ?></label>
+                        </div>
+                    <?php elseif ($kind === 'int'): ?>
+                        <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?></label>
                         <input class="form-control field-narrow<?= invalid($errors, $key) ?>" id="<?= e($key) ?>" name="<?= e($key) ?>" type="number"
                                inputmode="numeric" min="<?= e($min) ?>" max="<?= e($max) ?>" step="1" value="<?= e($values[$key] ?? '') ?>" required<?= aria_error($errors, $key) ?>>
                         <div class="form-text">A whole number from <?= e($min) ?> to <?= e(number_format($max)) ?>.</div>
                     <?php else: ?>
+                        <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?></label>
                         <input class="form-control<?= invalid($errors, $key) ?>" id="<?= e($key) ?>" name="<?= e($key) ?>" type="text"
                                maxlength="<?= e($max) ?>" value="<?= e($values[$key] ?? '') ?>"<?= $min > 0 ? ' required' : '' ?><?= aria_error($errors, $key) ?>>
                         <?php if ($min === 0): ?><div class="form-text">Optional.</div><?php endif; ?>
@@ -32,6 +40,13 @@ $help = [
                     <?= field_error($errors, $key) ?>
                 </div>
             <?php endforeach; ?>
+            <?php if ($tab === 'catalog'): ?>
+                <p class="small text-body-secondary">
+                    <a href="<?= e(url('catalog/index.php')) ?>" target="_blank" rel="noopener"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i> Open the retail page</a>
+                    (in a new tab). Before you turn the screen to a customer, log out or use a browser window where you are not logged in,
+                    so nobody can go from the retail page to your inventory pages.
+                </p>
+            <?php endif; ?>
             <?php if ($tab === 'backup'): ?>
                 <p class="small text-body-secondary">
                     Last backup: <?= ($values['last_backup_at'] ?? '') === '' ? 'none yet' : e($values['last_backup_at']) ?>.

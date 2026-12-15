@@ -48,12 +48,31 @@ compatibility notes, and in the phone models you registered for a part. Under ea
 5. Leave **Item code** empty for the next automatic code (for example `CP-00001`), or type the code you already use
    (letters, digits and hyphens). **A code is permanent.** It cannot be changed and is never used again, even after the item
    is deleted, so an old label can never mean a different part.
-6. Press **Save item**. If a similar item exists, the form shows it. Tick **This is a different item** only if it really is one.
+6. **Image (optional):** choose **Image address (URL)** and paste the address of a picture (starting with `http://` or
+   `https://`), or choose **Upload a picture** and pick a JPG, PNG or WEBP file from this computer (up to 5 MB). The preview
+   shows the picture before you save. To change it later, edit the item and pick another one; to remove it, choose
+   **No image**. Items without a picture show a grey box icon. A picture from an address shows only while the computer is
+   online; an uploaded picture always shows.
+7. Press **Save item**. If a similar item exists, the form shows it. Tick **This is a different item** only if it really is one.
 
 - **Edit** changes names and details. Prices and quantities have their own pages, so that every change is recorded.
 - **Archive** hides an item you no longer sell (only when none are left). **Restore** brings it back.
 - **Delete** works only for an item without history, for example one you added by mistake.
 - **Categories:** add or rename categories and subcategories, or switch off **In use** to hide one.
+- **All Items** shows each item's picture, capital price, retail price, profit per unit and **total capital** (on hand ×
+  capital price). The item page shows the same, larger.
+
+## The retail page for customers
+
+**Retail Page** in the menu opens a separate page, in a new tab, that you can show to customers: the parts with their
+picture, description, specifications, compatible phones, whether they are in stock and (if you allow it) the retail price.
+
+- It **never** shows capital prices, profit, total capital, item codes, quantities or history. These are not hidden on
+  the screen: they are simply never sent to that page.
+- It shows only items in use (not archived) and has no buttons that change anything.
+- **Settings → Retail page:** turn the page off, or hide the retail prices on it.
+- Before you turn the screen towards a customer, close the administrator's tabs or log out, so only the retail page is
+  open. Like the whole system, the retail page works only on this computer.
 
 ## Stock in: a delivery arrives
 
@@ -155,6 +174,7 @@ Without logging in, you can double-click `tools\backup.bat`; the file is then in
 - **Inventory defaults:** the general low-stock level.
 - **Security:** minutes until the automatic logout.
 - **Backup reminder:** after how many days the dashboard reminds you.
+- **Retail page:** turn the customers' page on or off, and choose whether it shows retail prices.
 - **Check data:** compares every quantity, price and item code with its own history. It normally says **Everything
   matches**. If it doesn't, the data was changed outside the system: make a backup, and ask the person who looks after the
   system before you go on.

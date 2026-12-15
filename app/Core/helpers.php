@@ -144,3 +144,20 @@ function when(string $at): string
     $t = strtotime($at);
     return $t === false ? '' : date('M j, Y g:i A', $t);
 }
+
+/**
+ * An item's picture as an <img>: its uploaded picture or image address, or the placeholder when it has none. When an
+ * address cannot be loaded (offline, moved), app.js swaps in the placeholder (data-fallback). $where: 'admin' for the
+ * logged-in pages, 'catalog' for the retail page (App\Services\ItemImageService::src). $alt: '' when the item's name is
+ * written next to it. $item needs id, image_url and image_file; a retail row may give its ready address as 'image'.
+ */
+function item_image(array $item, string $class = 'item-thumb', string $where = 'admin', string $alt = ''): string
+{
+    $src = array_key_exists('image', $item) ? $item['image'] : App\Services\ItemImageService::src($item, $where);
+    $placeholder = asset_url('img/item-placeholder.svg');
+    if (!is_string($src) || $src === '') {
+        return '<img class="' . e($class) . ' is-placeholder" src="' . e($placeholder) . '" alt="" loading="lazy">';
+    }
+    return '<img class="' . e($class) . '" src="' . e($src) . '" alt="' . e($alt) . '" loading="lazy" decoding="async"'
+        . ' referrerpolicy="no-referrer" data-fallback="' . e($placeholder) . '">';
+}

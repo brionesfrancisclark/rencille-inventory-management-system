@@ -5,6 +5,7 @@ $tabs = [
     'inventory' => ['Inventory defaults', 'bi-box-seam', 'settings/index.php?tab=inventory'],
     'security' => ['Security', 'bi-shield-lock', 'settings/index.php?tab=security'],
     'backup' => ['Backup reminder', 'bi-database-down', 'settings/index.php?tab=backup'],
+    'catalog' => ['Retail page', 'bi-shop-window', 'settings/index.php?tab=catalog'],
     'check' => ['Check data', 'bi-clipboard-check', 'settings/check.php'],
     'account' => ['My account', 'bi-person', 'settings/account.php'],
     'password' => ['Password', 'bi-key', 'settings/password.php'],

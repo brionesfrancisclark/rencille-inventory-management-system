@@ -22,8 +22,8 @@ owner's review.
 - **Install:** copy this folder to `C:\xampp\htdocs\rencille`, start MySQL and Apache, double-click `tools\setup.bat`, open
   http://localhost/rencille and create the administrator. `docs/INSTALLATION.md` has every step and what each message means.
 - **Built with:** PHP (PDO, no framework), MariaDB, Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 (stored in `assets\`).
-- **Private:** `app\config.php` (made by setup, with two random passwords), the backups, logs and sessions stay on the
-  computer they were made on. They are not in this repository or in the deployment package.
+- **Private:** `app\config.php` (made by setup, with two random passwords), the backups, item pictures, logs and sessions
+  stay on the computer they were made on. They are not in this repository or in the deployment package.
 
 ## Folders
 
@@ -32,10 +32,11 @@ owner's review.
 | `app\` | configuration and program code | no |
 | `database\` | `schema.sql`, `seed.sql`, `migrations\` | no |
 | `tools\` | `setup.bat`, `install-db.php`, `reset-password.bat`, `backup.bat` | no |
-| `storage\` | backups, logs, sessions (made on this computer) | no |
+| `storage\` | backups, item pictures, logs, sessions (made on this computer) | no |
 | `tests\` | automated tests (developers only) | no |
 | `docs\` | installation, user guide, plan, database design, test record, screenshots | no |
 | `assets\` | stylesheets, scripts, icons, logo (Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 stored here, no internet needed) | yes |
+| `catalog\` | the retail page for customers: pictures, descriptions, availability and retail prices, never capital prices or profit | yes, without login |
 
 The whole system is reachable only from this computer (`Require local`).
 

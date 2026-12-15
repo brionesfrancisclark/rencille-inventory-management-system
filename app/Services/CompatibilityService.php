@@ -247,7 +247,7 @@ final class CompatibilityService
         $st = $this->db->prepare(
             'SELECT i.id, i.item_code, i.name, i.unit, i.quantity, i.retail_price, i.is_archived,
                     COALESCE(i.low_stock_level, ?) AS level, s.name AS subcategory_name, c.name AS category_name,
-                    l.notes, l.created_at AS linked_at
+                    l.notes, l.created_at AS linked_at, i.image_url, i.image_file
                FROM item_compatibility l JOIN inventory_items i ON i.id = l.item_id
                JOIN subcategories s ON s.id = i.subcategory_id JOIN categories c ON c.id = s.category_id
               WHERE l.phone_model_id = ?
@@ -364,7 +364,8 @@ final class CompatibilityService
         // continuing after the last one), until SUGGEST_LIMIT real mentions are found or none are left. Before, only
         // the first 2,000 candidates were checked, so a real mention after them was silently left out.
         $sql = "SELECT i.id, i.item_code, i.name, i.model_number, i.unit, i.quantity, i.retail_price, i.is_archived,
-                       COALESCE(i.low_stock_level, ?) AS level, s.name AS subcategory_name, c.name AS category_name
+                       COALESCE(i.low_stock_level, ?) AS level, s.name AS subcategory_name, c.name AS category_name,
+                       i.image_url, i.image_file
                   FROM inventory_items i JOIN subcategories s ON s.id = i.subcategory_id JOIN categories c ON c.id = s.category_id
                  WHERE c.detail_type = 'phone_compatibility' AND i.is_archived = 0
                    AND NOT EXISTS (SELECT 1 FROM item_compatibility l WHERE l.item_id = i.id AND l.phone_model_id = ?)

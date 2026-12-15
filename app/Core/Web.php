@@ -14,8 +14,12 @@ final class Web
 {
     public const THEME_COOKIE = 'rencille_theme';
 
-    /** Sent with every page. No inline scripts or styles are allowed (data: only for Bootstrap's CSS icons). */
-    public const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; "
+    /**
+     * Sent with every page. No inline scripts or styles are allowed (data: only for Bootstrap's CSS icons and the item form's
+     * preview of a chosen picture). Images, and only images, may also come from http(s) addresses: an item's image address
+     * (ItemImageService) is shown by the browser straight from there. Scripts, styles, fonts and connections stay 'self'.
+     */
+    public const CSP = "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: http: https:; font-src 'self'; "
         . "connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 
     private static ?string $base = null;
@@ -127,6 +131,11 @@ final class Web
             error_log('RENCILLE: database not reachable: ' . $e->getMessage());
             self::errorPage(503, 'errors/database', ['title' => 'Database not running']);
         }
+        if ($e instanceof \PDOException && (int) ($e->errorInfo[1] ?? 0) === 1054 && self::databaseIsOlder()) {
+            // Unknown column: newer system files on a database that tools\setup.bat has not updated yet (e.g. update 0002).
+            error_log('RENCILLE: the database needs an update (run tools\\setup.bat): ' . $e->getMessage());
+            self::errorPage(503, 'errors/update-needed', ['title' => 'Update needed']);
+        }
         error_log('RENCILLE: ' . get_class($e) . ': ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine()
             . "\n" . $e->getTraceAsString());
         self::errorPage(500, 'errors/server', ['title' => 'Something went wrong']);
@@ -153,6 +162,21 @@ final class Web
         }
         error_log('RENCILLE: refused a POST without a valid CSRF token: ' . ($_SERVER['REQUEST_URI'] ?? ''));
         self::errorPage(403, 'errors/csrf', ['title' => 'Form expired']);
+    }
+
+    /** True when the database's version is older than the newest update in database/migrations. */
+    private static function databaseIsOlder(): bool
+    {
+        try {
+            $latest = '';
+            foreach (glob(APP_ROOT . '/database/migrations/*.sql') ?: [] as $file) {
+                $latest = max($latest, substr(basename($file), 0, 4));
+            }
+            $have = (string) Database::app()->query('SELECT MAX(version) FROM schema_migrations')->fetchColumn();
+            return strcmp($have, $latest) < 0;
+        } catch (\Throwable) {
+            return false;
+        }
     }
 
     private static function isConnectionError(\PDOException $e): bool

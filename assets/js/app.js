@@ -23,6 +23,25 @@
         btn.addEventListener('click', function () { window.print(); });
     });
 
+    // Item pictures given as an image address: when the address cannot be loaded (offline, moved, not a picture), the
+    // placeholder is shown instead. An error that happened before this script ran is caught by the second check (a lazy
+    // picture that has not started loading yet has no currentSrc, so it is not taken for a broken one).
+    function useFallback(img) {
+        var fallback = img.getAttribute('data-fallback');
+        if (!fallback || img.getAttribute('src') === fallback) { return; }
+        img.removeAttribute('data-fallback');
+        img.classList.add('is-placeholder');
+        img.alt = '';
+        img.setAttribute('src', fallback);
+    }
+    document.querySelectorAll('img[data-fallback]').forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0 && img.naturalHeight === 0 && img.currentSrc) {
+            useFallback(img);
+        } else {
+            img.addEventListener('error', function () { useFallback(img); });
+        }
+    });
+
     // Item list filters: choosing a main category narrows the subcategory list.
     var fCat = document.querySelector('[data-filter-category]');
     var fSub = document.querySelector('[data-filter-subcategory]');

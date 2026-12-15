@@ -1,4 +1,4 @@
--- RENCILLE IMS — schema draft for Phase 2 review (version 0001)
+-- RENCILLE IMS — schema (version 0002: 0001 + migrations/0002_item_images.sql)
 
 SET NAMES utf8mb4;
 SET time_zone = '+08:00';
@@ -110,6 +110,8 @@ CREATE TABLE inventory_items (
   description         TEXT          NULL,
   specifications      TEXT          NULL,
   compatibility_notes TEXT          NULL,
+  image_url           VARCHAR(1000) NULL,
+  image_file          VARCHAR(40)   CHARACTER SET ascii COLLATE ascii_bin NULL,
   is_archived         TINYINT(1)    NOT NULL DEFAULT 0,
   archived_at         DATETIME      NULL,
   created_at          DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -137,7 +139,11 @@ CREATE TABLE inventory_items (
   CONSTRAINT ck_items_archived  CHECK (is_archived IN (0, 1)),
   CONSTRAINT ck_items_archived_at CHECK ((is_archived = 0 AND archived_at IS NULL)
                                       OR (is_archived = 1 AND archived_at IS NOT NULL)),
-  CONSTRAINT ck_items_archived_empty CHECK (is_archived = 0 OR quantity = 0)
+  CONSTRAINT ck_items_archived_empty CHECK (is_archived = 0 OR quantity = 0),
+  -- Update 0002 (item images): at most one image per item, an address must be http(s), a file name is one this system made.
+  CONSTRAINT ck_items_image_one  CHECK (image_url IS NULL OR image_file IS NULL),
+  CONSTRAINT ck_items_image_url  CHECK (image_url IS NULL OR image_url REGEXP '^https?://'),
+  CONSTRAINT ck_items_image_file CHECK (image_file IS NULL OR CAST(image_file AS BINARY) REGEXP '^[0-9a-f]{32}[.](jpg|png|webp)$')
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE phone_brands (
@@ -296,4 +302,4 @@ END$$
 
 DELIMITER ;
 
-INSERT INTO schema_migrations (version) VALUES ('0001');
+INSERT INTO schema_migrations (version) VALUES ('0001'), ('0002');

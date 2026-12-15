@@ -1,12 +1,14 @@
 <?php
 /**
- * Add / Edit Item (docs/PLAN.md Section 10): Basic, Prices & stock, Details. Works without JavaScript;
+ * Add / Edit Item (docs/PLAN.md Section 10): Basic, Prices & stock, Image, Details. Works without JavaScript;
  * item-form.js adds the category filter, the field toggle by detail type, the live profit and the live
- * similar-items warning. Expects: $mode ('create' or 'edit'), $values (field => text as typed), $errors,
+ * similar-items warning; item-image.js shows only the chosen image field and a preview of the picture.
+ * Expects: $mode ('create' or 'edit'), $values (field => text as typed, with image_mode, image_url and image_pending), $errors,
  * $choices (CategoryService::choices with next codes), $duplicate (or null), $similar (list), $different
  * (tick given), $formError (or null), $lowDefault (the default low-stock level); edit only: $item.
  */
 use App\Core\Money;
+use App\Services\ItemImageService;
 use App\Services\ItemService;
 
 $creating = $mode === 'create';
@@ -44,6 +46,20 @@ $input = static function (string $field, string $label, array $attrs = [], strin
         . ($help !== '' ? '<div class="form-text" id="' . e($helpId) . '">' . $help . '</div>' : '')
         . field_error($errors, $field);
 };
+// The Image card: what the preview shows for each choice (an address is shown only once it passes the server's check).
+$imgMode = $values['image_mode'];
+$pendingFile = $values['image_pending'] !== '' ? $values['image_pending'] : null;
+$currentFile = $creating ? null : ($item['image_file'] ?? null);
+$hasImage = !$creating && (($item['image_url'] ?? null) !== null || $currentFile !== null);
+$uploadSrc = $pendingFile !== null ? ItemImageService::pendingSrc($pendingFile)
+    : ($currentFile !== null ? (string) ItemImageService::src(['id' => $item['id'], 'image_file' => $currentFile]) : '');
+$previewSrc = match ($imgMode) {
+    'url' => ItemImageService::checkUrl($values['image_url']) ?? '',
+    'upload' => $uploadSrc,
+    default => '',
+};
+$placeholder = asset_url('img/item-placeholder.svg');
+$maxBytes = ItemImageService::maxBytes();
 $textarea = static function (string $field, string $label, string $help) use ($values, $errors): string {
     return '<label class="form-label" for="' . e($field) . '">' . $label . '</label>'
         . '<textarea class="form-control' . invalid($errors, $field) . '" id="' . e($field) . '" name="' . e($field) . '" rows="4" maxlength="' . ItemService::TEXT_MAX . '"'
@@ -70,7 +86,7 @@ $textarea = static function (string $field, string $label, string $help) use ($v
     </div>
 <?php endif; ?>
 
-<form method="post" action="<?= e($action) ?>" novalidate data-once id="item-form" class="item-form"
+<form method="post" action="<?= e($action) ?>" enctype="multipart/form-data" novalidate data-once id="item-form" class="item-form"
       data-similar-url="<?= e(url('items/api-similar.php')) ?>" data-exclude="<?= e($creating ? '' : $item['id']) ?>">
     <?= csrf_field() ?>
     <div class="row g-3">
@@ -206,6 +222,53 @@ $textarea = static function (string $field, string $label, string $help) use ($v
                             <?= $input('low_stock_level', 'Low-stock level <span class="optional">(optional)</span>', ['type' => 'text', 'inputmode' => 'numeric', 'autocomplete' => 'off', 'placeholder' => 'Default: ' . $lowDefault], 'Warn when stock falls to this. Empty = the default from Settings (' . e($lowDefault) . ').') ?>
                         </div>
                     </div>
+                </div>
+            </section>
+
+            <section class="card mb-3" aria-labelledby="image-title">
+                <div class="card-header"><h2 class="card-title" id="image-title"><i class="bi bi-image" aria-hidden="true"></i> Image <span class="optional">(optional)</span></h2></div>
+                <div class="card-body image-field" data-image-field data-placeholder="<?= e($placeholder) ?>" data-upload-src="<?= e($uploadSrc) ?>" data-max-bytes="<?= e($maxBytes) ?>">
+                    <div class="image-field-row">
+                        <div class="image-preview-box">
+                            <img class="image-preview<?= $previewSrc === '' ? ' is-placeholder' : '' ?>" src="<?= e($previewSrc !== '' ? $previewSrc : $placeholder) ?>"
+                                 alt="Preview of the item's picture" referrerpolicy="no-referrer" data-image-preview<?= $previewSrc !== '' ? ' data-fallback="' . e($placeholder) . '"' : '' ?>>
+                        </div>
+                        <fieldset class="image-modes"<?= isset($errors['image_mode']) ? ' aria-describedby="image_mode-error"' : '' ?>>
+                            <legend class="form-label">Picture</legend>
+                            <?php foreach (ItemImageService::MODES as $k => $label): ?>
+                                <div class="form-check">
+                                    <input class="form-check-input<?= invalid($errors, 'image_mode') ?>" type="radio" name="image_mode" id="image_mode_<?= e($k) ?>" value="<?= e($k) ?>"<?= $imgMode === $k ? ' checked' : '' ?> data-image-mode>
+                                    <label class="form-check-label" for="image_mode_<?= e($k) ?>"><?= e($k === 'none' && $hasImage ? 'No image (remove the current one)' : $label) ?></label>
+                                </div>
+                            <?php endforeach; ?>
+                            <?php if (isset($errors['image_mode'])): ?><div class="invalid-feedback d-block" id="image_mode-error"><?= e($errors['image_mode']) ?></div><?php endif; ?>
+                            <?php if (!$creating): ?>
+                                <div class="form-text">Now: <?= ($item['image_url'] ?? null) !== null ? 'an image address' : ($currentFile !== null ? 'an uploaded picture' : 'no image') ?>.</div>
+                            <?php endif; ?>
+                        </fieldset>
+                    </div>
+                    <div class="mt-3" data-image-section="url">
+                        <?= $input('image_url', 'Image address (URL)', [
+                            'type' => 'url', 'inputmode' => 'url', 'maxlength' => (string) ItemImageService::URL_MAX, 'autocomplete' => 'off',
+                            'spellcheck' => 'false', 'placeholder' => 'https://…', 'data-image-url' => true,
+                        ], 'Paste the address of a picture on the internet (right-click the picture → “Copy image address”). It is loaded from there each time, so it needs the internet. To keep the picture on this computer, upload it instead.') ?>
+                    </div>
+                    <div class="mt-3" data-image-section="upload">
+                        <label class="form-label" for="image_file">Picture from this computer</label>
+                        <input class="form-control<?= invalid($errors, 'image_file') ?>" type="file" id="image_file" name="image_file" accept="<?= e(ItemImageService::ACCEPT) ?>"
+                               data-image-file<?= aria_error($errors, 'image_file') ?><?= isset($errors['image_file']) ? '' : ' aria-describedby="image_file-help"' ?>>
+                        <div class="form-text" id="image_file-help">
+                            JPG, JPEG, PNG or WEBP, up to <?= e(file_size($maxBytes)) ?> and <?= e(number_format(ItemImageService::MAX_SIDE)) ?> × <?= e(number_format(ItemImageService::MAX_SIDE)) ?> pixels. Large pictures are made smaller when saved.
+                            <?php if ($pendingFile !== null): ?>
+                                <strong>The picture you chose is kept</strong>: choose another file only to replace it.
+                            <?php elseif ($currentFile !== null): ?>
+                                The current picture stays unless you choose another file.
+                            <?php endif; ?>
+                        </div>
+                        <?= field_error($errors, 'image_file') ?>
+                        <div class="form-text image-warning" role="alert" data-image-file-warning hidden></div>
+                    </div>
+                    <input type="hidden" name="image_pending" value="<?= e($values['image_pending']) ?>">
                 </div>
             </section>
         </div>
