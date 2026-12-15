@@ -24,6 +24,7 @@ final class ReportPage
         'prices' => ['R5', 'Price Changes', 'reports/prices.php', 'bi-graph-up-arrow', 'Every capital and retail price change in a period.'],
         'parts-profit' => ['R6', 'Recorded Parts Profit', 'reports/parts-profit.php', 'bi-coin', 'Sales value, cost and profit of parts sold or used in repairs. Parts only: labor and expenses are not included.'],
         'compatibility' => ['R7', 'Phone Compatibility', 'reports/compatibility.php', 'bi-phone', 'Each phone model with its registered parts, and cellphone parts with no model registered yet.'],
+        'expenses' => ['R8', 'Expenses & Cash Outflow', 'reports/expenses.php', 'bi-wallet2', 'Business operating expenses by category and month by month, with the owner’s personal withdrawals kept apart. Recorded expenses, not the cash on hand.'],
     ];
     /** Stock statuses R2 and R3 can be limited to. */
     public const STATUS = ['ok' => 'In stock', 'low' => 'Low stock', 'out' => 'Out of stock'];

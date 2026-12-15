@@ -31,7 +31,7 @@ final class ItemImageService
 {
     public const URL_MAX = 1000;
     public const MAX_BYTES = 5242880;   // 5 MB (or less when PHP's upload limit is lower)
-    public const MAX_SIDE = 4000;
+    public const MAX_SIDE = 6000;   // phone cameras save 4000 to 4100 pixels wide (raised from 4000 for update 0003)
     public const STORED_SIDE = 1600;
     public const FILE_PATTERN = '/^[0-9a-f]{32}\.(jpg|png|webp)$/D';
     /** The upload field's accept attribute (a convenience for the file chooser; the server checks the file itself). */
@@ -389,11 +389,12 @@ final class ItemImageService
     }
 
     /**
-     * Draws the checked picture again with GD into $dest, made smaller when a side is longer than STORED_SIDE, turned
-     * upright when the camera said so. True: stored. False: GD cannot do it on this computer (the checked original is
-     * kept instead). Null: the picture cannot be read.
+     * Draws a picture checked by checkUpload() again with GD into $dest, made smaller when a side is longer than $side
+     * (STORED_SIDE for item pictures; ReceiptService keeps receipts larger, so they stay readable), turned upright when the
+     * camera said so. True: stored. False: GD cannot do it on this computer (the caller keeps the checked original
+     * instead). Null: the picture cannot be read.
      */
-    private static function redraw(array $u, string $dest): ?bool
+    public static function redraw(array $u, string $dest, int $side = self::STORED_SIDE): ?bool
     {
         $save = ['jpg' => 'imagejpeg', 'png' => 'imagepng', 'webp' => 'imagewebp'][$u['ext']];
         if (!extension_loaded('gd') || !function_exists($save) || !function_exists('imagecreatefromstring')) {
@@ -405,24 +406,16 @@ final class ItemImageService
         }
         $limit = ini_parse_quantity((string) ini_get('memory_limit'));
         if ($limit > 0 && $limit < 268435456) {
-            @ini_set('memory_limit', '256M');   // a 4000 x 4000 picture needs about 80 MB while it is drawn
+            @ini_set('memory_limit', '256M');   // a 6000 x 6000 picture needs about 150 MB while it is drawn
         }
         $img = @imagecreatefromstring((string) file_get_contents($u['tmp']));
         if ($img === false) {
             return null;
         }
-        if ($u['ext'] === 'jpg' && function_exists('exif_read_data')) {
-            $exif = @exif_read_data($u['tmp']);
-            $turn = [3 => 180, 6 => -90, 8 => 90][(int) (is_array($exif) ? ($exif['Orientation'] ?? 1) : 1)] ?? 0;
-            if ($turn !== 0) {
-                $turned = imagerotate($img, $turn, 0);
-                $img = $turned === false ? $img : $turned;
-            }
-        }
         $w = imagesx($img);
         $h = imagesy($img);
         $alpha = $u['ext'] !== 'jpg';
-        $scale = min(1, self::STORED_SIDE / max($w, $h));
+        $scale = min(1, max(1, $side) / max($w, $h));
         if ($scale < 1) {
             $nw = max(1, (int) round($w * $scale));
             $nh = max(1, (int) round($h * $scale));
@@ -433,6 +426,14 @@ final class ItemImageService
             }
             imagecopyresampled($small, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
             $img = $small;
+        }
+        if ($u['ext'] === 'jpg' && function_exists('exif_read_data')) {   // turned after the resize: less memory
+            $exif = @exif_read_data($u['tmp']);
+            $turn = [3 => 180, 6 => -90, 8 => 90][(int) (is_array($exif) ? ($exif['Orientation'] ?? 1) : 1)] ?? 0;
+            if ($turn !== 0) {
+                $turned = imagerotate($img, $turn, 0);
+                $img = $turned === false ? $img : $turned;
+            }
         }
         if ($alpha) {
             imagesavealpha($img, true);

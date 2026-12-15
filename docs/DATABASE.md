@@ -648,6 +648,7 @@ A second such row since Phase 4: `login_failures_after_id`, the highest `login_a
 | `database/seed.sql` | Starting data. Loaded only on a fresh install |
 | `database/migrations/0001_initial.sql` | Identical to schema.sql version 0001 |
 | `database/migrations/0002_item_images.sql` | Item pictures (Section 12). Each later change gets its own file, never edited after release, ending with `INSERT INTO schema_migrations (version) VALUES ('NNNN')` |
+| `database/migrations/0003_expenses.sql` | Business expenses and cash outflow (Section 13): three new tables and the ten starting expense categories |
 
 **`tools/install-db.php`** (run by `tools/setup.bat`):
 
@@ -660,7 +661,7 @@ A second such row since Phase 4: `login_failures_after_id`, the highest `login_a
    | Account | Rights | Used by |
    |---|---|---|
    | `rencille_maint` | on `rencille.*`: `SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES, TRIGGER` | the installer and upgrades, and the restore (Phase 9). The restore page opens this connection only after the owner has typed RESTORE. DEFINER of the 4 triggers |
-   | `rencille_app` | **per table** (granted table by table, nothing database-wide):<br>• `item_codes`, `schema_migrations`: `SELECT` only<br>• the other 11 tables: `SELECT, INSERT, UPDATE, DELETE` | every normal page. No structure rights, no writes to the code registry |
+   | `rencille_app` | **per table** (granted table by table, nothing database-wide):<br>• `item_codes`, `schema_migrations`: `SELECT` only<br>• the other 14 tables (11, plus the 3 expense tables of update 0003): `SELECT, INSERT, UPDATE, DELETE` | every normal page. No structure rights, no writes to the code registry |
 
    **Server-wide "any user" grants (found in Phase 2 testing).** XAMPP's MariaDB ships rows in `mysql.db` with an empty user name. These give **every** account full rights on databases named `test` and `test_%`, so the two accounts above also get them. This does not reach RENCILLE's data or any other database. RENCILLE never changes server-wide settings by itself, so the installer **warns** about such grants and the README shows the one-time fix for the owner to decide on. The tests check that these are the only other databases the accounts can see.
 
@@ -923,8 +924,53 @@ install and an updated database have the identical table definition (backups com
   holds the picture columns but not the uploaded files themselves; `docs/INSTALLATION.md` says to copy
   `storage/item-images` when moving to another computer.
 - **Uploaded files:** checked by content (JPEG/PNG/WEBP signature, `getimagesize`, `finfo`), size (5 MB) and dimensions
-  (4000 px), re-saved through GD when available (which drops anything hidden in the file), stored under a random name in
+  (6000 px since update 0003, 4000 px before), re-saved through GD when available (which drops anything hidden in the file), stored under a random name in
   `storage/item-images` (never served directly: `Require all denied`), and sent only through `items/image.php`
   (login required) or `catalog/image.php` (active items only, retail page turned on).
 - **Retail page:** `catalog/` reads items only through `CatalogService`, whose queries never select `capital_price` and
   whose rows keep only an allowlist of retail fields. Capital prices, profit and stock values cannot reach it.
+
+## 13. Update 0003: business expenses and cash outflow (2026-12-15)
+
+`database/migrations/0003_expenses.sql`, applied by `tools/setup.bat` (a backup is made first when items exist).
+`database/schema.sql` is version 0003: version 0002 plus these three tables, with the identical table text, so a fresh install
+and an updated database have the same definition (backups compare it). The ten starting categories are added by the
+migration and, on a fresh install, by `database/seed.sql`.
+
+| New table | Holds |
+|---|---|
+| `expense_categories` | `name` (unique, 1–60 characters), `kind` (`operating` = business operating expense, `withdrawal` = owner's personal withdrawal), `sort_order`, `is_active` |
+| `expenses` | `title`, `category_id`, `amount` (`DECIMAL(12,2)`, more than 0), `expense_date` (from 2000-01-01), `payment_method` (`cash`, `gcash`, `bank_transfer`, `other`), `remarks`, `receipt_file` (a name the system made, in `storage/receipts`), `form_token` (unique: a form is recorded once), `is_void`, `void_reason`, `voided_at`, `voided_by`, `user_id` |
+| `expense_history` | one row per event of an expense: `created`, `edited` (with what changed, in words) or `voided` (with the reason), who and when |
+
+Starting categories: Rent, Electricity, Internet / WiFi, Water, Salaries / Wages, Transportation, Office Supplies,
+Maintenance / Repairs, Other Business Expenses (all `operating`) and Owner's Personal Withdrawal (`withdrawal`). The owner can
+add, rename, switch off and (while unused) delete categories in Expenses › Expense Categories.
+
+- **Separate from the inventory:** no foreign key, trigger or code path joins expenses to items, stock movements or price
+  history. Recording, editing or voiding an expense never changes stock, capital prices, weighted average costs, retail prices
+  or the recorded parts profit (R6), and expenses are not sales.
+- **Business expenses and withdrawals are kept apart:** the kind belongs to the category and is fixed when the category is
+  made (renaming never changes it), so an expense's kind follows its category. Every total in the Expenses pages and in R8 is
+  given per kind; "cash outflow" is the two together and is always labelled so. The monthly budget (Settings › Expense
+  budget, `expense_monthly_budget`, 0 = none) counts business operating expenses only.
+- **Not a cash balance:** the system keeps no cash balance and does not make one up. The pages say that the figures are
+  recorded expenses, not the cash on hand; nothing is subtracted from sales or from any cash figure.
+- **Never deleted:** an expense cannot be deleted. A wrong one is voided (`is_void = 1`) with the reason, the time and who
+  did it (`ck_expenses_voided`: all three are set exactly when it is voided); it stays in the history and is left out of
+  every total. A voided expense cannot be edited. Categories with expenses cannot be deleted (`ON DELETE RESTRICT`).
+- **Checks in the database as well as in the forms:** amount above 0 (`ck_expenses_amount`), date from 2000
+  (`ck_expenses_date`), non-blank title (`ck_expenses_title`), receipt names of the system's own form only
+  (`ck_expenses_receipt`). The forms also refuse future dates, more than 2 decimals and amounts above ₱9,999,999,999.99.
+- **Rights:** `AppRights::TABLE_RIGHTS` gives `rencille_app` `SELECT, INSERT, UPDATE, DELETE` on the three tables (the
+  same list as `docs/design-tests/app-rights.php`), and the rights check tests writes to each. No trigger is added.
+- **Receipts:** optional, one per expense; the same checks as item pictures (type by content, 5 MB, 6000 px, GD re-save
+  that drops camera data), kept larger (2400 px) so print stays readable, stored under a random name in `storage/receipts`
+  (`Require all denied`) and sent only by `expenses/receipt.php` to the logged-in owner. A receipt replaced or removed by an
+  edit is deleted (the change history says so); a voided expense keeps its receipt.
+- **Backups:** the expense tables are in every backup. The receipt pictures are not (only their file names):
+  `docs/INSTALLATION.md` says to copy `storage\receipts` with `storage\item-images` when moving to another computer.
+- **Restoring a backup made before this update:** the restore loads the backup's own tables and then applies 0003. The
+  migration therefore starts with `DROP TABLE IF EXISTS` for the three expense tables (children first): after such a restore
+  they are new and empty, as they were when that backup was made. The safety backup made before every restore keeps the
+  expenses of the moment before. On a database being updated the tables do not exist yet, so these lines do nothing.

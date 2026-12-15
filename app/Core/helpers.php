@@ -111,6 +111,14 @@ function status_badge(string $status): string
     };
 }
 
+/** The badge of an expense category's kind (update 0003): a business operating expense or an owner's personal withdrawal. */
+function expense_kind_badge(string $kind): string
+{
+    return $kind === 'withdrawal'
+        ? '<span class="badge badge-kind badge-withdrawal"><i class="bi bi-person" aria-hidden="true"></i> Owner withdrawal</span>'
+        : '<span class="badge badge-kind badge-operating"><i class="bi bi-shop" aria-hidden="true"></i> Business expense</span>';
+}
+
 /** A query string from $base (e.g. the item list filters) with some values changed; empty and null values are left out. */
 function query_with(array $base, array $changes = []): string
 {

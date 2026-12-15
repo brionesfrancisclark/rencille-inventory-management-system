@@ -34,6 +34,9 @@ final class AppRights
         'item_compatibility' => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
         'stock_movements'    => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
         'price_history'      => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+        'expense_categories' => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],   // update 0003: business expenses
+        'expenses'           => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
+        'expense_history'    => ['SELECT', 'INSERT', 'UPDATE', 'DELETE'],
         'item_codes'         => ['SELECT'],   // written only by trg_items_reserve_code (DEFINER = maintenance account)
         'schema_migrations'  => ['SELECT'],   // written only by the installer / upgrades (maintenance account)
     ];
@@ -352,7 +355,20 @@ final class AppRights
             $run('price_history', 'INSERT', "INSERT INTO price_history (item_id, new_capital_price, new_retail_price, source, user_id) VALUES (?, 1, 2, 'initial', ?)", [$item, $uid]);
             $ph = (int) $app->lastInsertId();
             $run('price_history', 'UPDATE', "UPDATE price_history SET notes = 'x' WHERE id = ?", [$ph]);
+            $run('expense_categories', 'INSERT', "INSERT INTO expense_categories (name, kind) VALUES ('ZZ Rights Category', 'operating')");
+            $ec = (int) $app->lastInsertId();
+            $run('expense_categories', 'UPDATE', 'UPDATE expense_categories SET sort_order = 9 WHERE id = ?', [$ec]);
+            $run('expenses', 'INSERT', "INSERT INTO expenses (title, category_id, amount, expense_date, payment_method, user_id)
+                                        VALUES ('ZZ Rights Expense', ?, 1, CURDATE(), 'cash', ?)", [$ec, $uid]);
+            $ex = (int) $app->lastInsertId();
+            $run('expenses', 'UPDATE', "UPDATE expenses SET remarks = 'x' WHERE id = ?", [$ex]);
+            $run('expense_history', 'INSERT', "INSERT INTO expense_history (expense_id, change_type, user_id) VALUES (?, 'created', ?)", [$ex, $uid]);
+            $eh = (int) $app->lastInsertId();
+            $run('expense_history', 'UPDATE', "UPDATE expense_history SET details = 'x' WHERE id = ?", [$eh]);
             // deletes, children first
+            $run('expense_history', 'DELETE', 'DELETE FROM expense_history WHERE id = ?', [$eh]);
+            $run('expenses', 'DELETE', 'DELETE FROM expenses WHERE id = ?', [$ex]);
+            $run('expense_categories', 'DELETE', 'DELETE FROM expense_categories WHERE id = ?', [$ec]);
             $run('price_history', 'DELETE', 'DELETE FROM price_history WHERE id = ?', [$ph]);
             $run('stock_movements', 'DELETE', 'DELETE FROM stock_movements WHERE id = ?', [$mv]);
             $run('item_compatibility', 'DELETE', 'DELETE FROM item_compatibility WHERE item_id = ? AND phone_model_id = ?', [$item, $model]);

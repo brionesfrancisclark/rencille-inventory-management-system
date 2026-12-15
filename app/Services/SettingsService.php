@@ -21,7 +21,10 @@ final class SettingsService
      */
     public const LOGIN_FAILURES_AFTER_ID = 'login_failures_after_id';
 
-    /** section => field => [label, kind, min, max]; kind 'text' (characters), 'int' (value) or 'bool' (a tick box: '1' or '0'). */
+    /**
+     * section => field => [label, kind, min, max]; kind 'text' (characters), 'int' (value), 'bool' (a tick box: '1' or '0')
+     * or 'money' (a peso amount; min and max unused).
+     */
     public const SECTIONS = [
         'business' => [
             'business_name'    => ['Business name', 'text', 1, 150],
@@ -41,6 +44,9 @@ final class SettingsService
             'catalog_enabled'     => ['Turn on the retail page for customers', 'bool', 0, 1],
             'catalog_show_prices' => ['Show retail prices on the retail page', 'bool', 0, 1],
         ],
+        'expenses' => [
+            'expense_monthly_budget' => ['Monthly budget for business operating expenses', 'money', 0, 0],
+        ],
     ];
 
     public const DEFAULTS = [
@@ -53,6 +59,7 @@ final class SettingsService
         'last_backup_at' => '',
         'catalog_enabled' => '1',       // not seeded: these two defaults apply until the owner saves the Retail page tab
         'catalog_show_prices' => '1',
+        'expense_monthly_budget' => '0.00',   // not seeded: 0 means no budget, so the Expenses page shows none
         self::PASSWORD_RESET_PENDING => '',
     ];
 
@@ -104,6 +111,7 @@ final class SettingsService
             $values[$key] = match ($kind) {
                 'int' => (string) $v->int($key, $label, $min, $max),
                 'bool' => $v->ticked($key) ? '1' : '0',
+                'money' => $v->money($key, $label),
                 default => $v->text($key, $label, $min, $max),
             };
         }

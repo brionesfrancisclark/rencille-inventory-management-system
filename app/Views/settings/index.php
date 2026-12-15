@@ -1,6 +1,6 @@
 <?php
 /**
- * Settings tabs for system settings (docs/PLAN.md M17). Expects: $tab (business|inventory|security|backup|catalog),
+ * Settings tabs for system settings (docs/PLAN.md M17). Expects: $tab (business|inventory|security|backup|catalog|expenses),
  * $values (current or submitted values), $errors.
  */
 $help = [
@@ -10,6 +10,8 @@ $help = [
     'backup' => 'The dashboard reminds you to make a backup when the last one is older than this.',
     'catalog' => 'The retail page shows customers the active items with their picture, description, specifications and availability. '
         . 'It never shows capital prices, profit, stock values or item codes. It needs no login and opens on this computer only.',
+    'expenses' => 'An optional spending limit for business operating expenses per calendar month. When it is set, Expenses shows how much '
+        . 'of it is left this month. Owner withdrawals do not count against it. Type 0 for no budget.',
 ];
 ?>
 <?= App\Core\View::partial('settings-tabs', ['tab' => $tab]) ?>
@@ -26,6 +28,11 @@ $help = [
                             <input class="form-check-input" type="checkbox" role="switch" id="<?= e($key) ?>" name="<?= e($key) ?>" value="1"<?= ($values[$key] ?? '') === '1' ? ' checked' : '' ?>>
                             <label class="form-check-label" for="<?= e($key) ?>"><?= e($label) ?></label>
                         </div>
+                    <?php elseif ($kind === 'money'): ?>
+                        <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?> (₱)</label>
+                        <input class="form-control field-narrow<?= invalid($errors, $key) ?>" id="<?= e($key) ?>" name="<?= e($key) ?>" type="text"
+                               inputmode="decimal" autocomplete="off" maxlength="20" value="<?= e($values[$key] ?? '') ?>" required<?= aria_error($errors, $key) ?>>
+                        <div class="form-text">An amount in pesos, like 25000 or 25,000.00. 0 means no budget.</div>
                     <?php elseif ($kind === 'int'): ?>
                         <label class="form-label" for="<?= e($key) ?>"><?= e($label) ?></label>
                         <input class="form-control field-narrow<?= invalid($errors, $key) ?>" id="<?= e($key) ?>" name="<?= e($key) ?>" type="number"

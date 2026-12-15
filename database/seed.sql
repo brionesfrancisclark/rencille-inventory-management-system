@@ -27,3 +27,17 @@ INSERT INTO system_settings (setting_key, setting_value) VALUES
   ('session_idle_minutes', '30'),
   ('backup_reminder_days', '7'),
   ('last_backup_at',       '');
+
+-- Update 0003: the starting expense categories (the same as in migrations/0003_expenses.sql). Category 10 is the
+-- owner's personal withdrawals, kept apart from the business operating expenses (kind).
+INSERT INTO expense_categories (id, name, kind, sort_order) VALUES
+  (1, 'Rent', 'operating', 1),
+  (2, 'Electricity', 'operating', 2),
+  (3, 'Internet / WiFi', 'operating', 3),
+  (4, 'Water', 'operating', 4),
+  (5, 'Salaries / Wages', 'operating', 5),
+  (6, 'Transportation', 'operating', 6),
+  (7, 'Office Supplies', 'operating', 7),
+  (8, 'Maintenance / Repairs', 'operating', 8),
+  (9, 'Other Business Expenses', 'operating', 9),
+  (10, 'Owner''s Personal Withdrawal', 'withdrawal', 10);

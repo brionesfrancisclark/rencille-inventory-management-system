@@ -6,6 +6,7 @@ $tabs = [
     'security' => ['Security', 'bi-shield-lock', 'settings/index.php?tab=security'],
     'backup' => ['Backup reminder', 'bi-database-down', 'settings/index.php?tab=backup'],
     'catalog' => ['Retail page', 'bi-shop-window', 'settings/index.php?tab=catalog'],
+    'expenses' => ['Expense budget', 'bi-wallet2', 'settings/index.php?tab=expenses'],
     'check' => ['Check data', 'bi-clipboard-check', 'settings/check.php'],
     'account' => ['My account', 'bi-person', 'settings/account.php'],
     'password' => ['Password', 'bi-key', 'settings/password.php'],

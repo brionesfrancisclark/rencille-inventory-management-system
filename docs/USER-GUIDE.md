@@ -5,7 +5,7 @@ How to use the system every day, in plain language. Installing it is explained i
 **Contents:** [The daily routine](#the-daily-routine) · [Logging in](#logging-in) · [Finding a part](#finding-a-part) ·
 [Adding items](#adding-items) · [Stock in](#stock-in-a-delivery-arrives) · [Stock out](#stock-out-a-part-leaves) ·
 [Correcting the count](#correcting-the-count) · [Low stock](#what-to-buy-low-and-out-of-stock) · [Prices](#changing-a-price) ·
-[Phone models](#which-part-fits-which-phone) · [Reports](#reports) · [Backups](#backups-the-most-important-habit) ·
+[Phone models](#which-part-fits-which-phone) · [Expenses](#expenses-and-cash-outflow) · [Reports](#reports) · [Backups](#backups-the-most-important-habit) ·
 [Settings](#settings) · [Forgotten password](#forgotten-password) · [Five rules](#five-rules)
 
 ## The daily routine
@@ -126,6 +126,41 @@ The system **never decides by itself** that a part fits a phone. Every link is o
 The speech-bubble button changes a note. The **X** removes a link and keeps the part and the model. Phone models are for
 cellphone parts; computer, CCTV and Piso WiFi items have **Specifications** and **Compatibility notes** instead.
 
+## Expenses and cash outflow
+
+Record here every amount you take out of the business: rent, electricity, internet, water, wages, transportation, office
+supplies, repairs of the shop, and also what you take for yourself. Open **Expenses** in the menu.
+
+**Add an expense:** **Expenses → Add Expense**. Type a title (for example "Store rent for December"), choose the category,
+the amount in pesos, the date and how it was paid (**Cash**, **GCash**, **Bank Transfer** or **Other**). Remarks and a
+picture of the receipt (a photo, or a screenshot of a GCash or bank confirmation: JPG, PNG or WEBP, up to 5 MB) are
+optional. Press **Save expense** once; a double click does not record it twice.
+
+**Business expenses and your own withdrawals are kept apart.** Every category is one of two kinds:
+
+- **Business operating expense:** the costs of running the shop (the first nine categories).
+- **Owner's personal withdrawal:** money you take out for yourself. It is **never** added to the business expenses. The
+  pages show it on its own, and "total cash outflow" is the two together.
+
+The kind is chosen when a category is made and never changes. **Expense Categories** lets you add your own (choose the kind
+carefully), rename one, or switch one off so it no longer appears on the form. A category can be deleted only while no
+expense uses it.
+
+**Overview:** business expenses today, this month and this year, your withdrawals next to them, the totals by period, the
+biggest categories and the latest expenses. If you set a **monthly budget** (**Settings → Expense budget**), it also shows
+how much of the budget is left; without a budget, nothing is shown.
+
+**Expense History:** every expense, newest first. Choose **Today**, **This week**, **This month**, **This year** or your own
+dates, a category, a kind or a payment method, or search by words. The totals above the list follow the filters. Open an
+expense to see everything about it, its receipt and its change history. **Print** makes a clean list.
+
+**Mistakes:** **Edit** an expense to correct it; what you changed is kept in its change history. To cancel a wrong record,
+press **Void** and type the reason. A voided expense is **not deleted**: it stays in the history, marked *Voided*, with the
+reason, and it is no longer counted in any total.
+
+> **These are the expenses you recorded, not the money in the drawer.** The system does not keep a cash balance, so it does
+> not subtract expenses from your sales. Expenses never change the stock, the capital prices or the parts profit.
+
 ## Reports
 
 | Report | Answers |
@@ -137,6 +172,7 @@ cellphone parts; computer, CCTV and Piso WiFi items have **Specifications** and 
 | Price Changes | Which prices changed? |
 | Recorded Parts Profit | What did I earn on parts? **Labor and expenses are not included.** |
 | Phone Compatibility | Which parts are registered for each phone model, and which parts have no model yet? |
+| Expenses & Cash Outflow | How much did the shop spend, on what, month by month? My own withdrawals are shown separately. |
 
 Choose the filters and press **Apply**. **Print** makes a clean page with the shop's name, the filters and the date. In the
 print window you can choose **Save as PDF** instead of a printer. A report lists at most 5,000 rows and says so when there
@@ -144,7 +180,8 @@ are more, but its totals always count everything.
 
 ## Backups: the most important habit
 
-A backup is one file with everything: items, stock, prices, history and settings.
+A backup is one file with everything: items, stock, prices, expenses, history and settings. Pictures (of items and of
+receipts) are files of their own: see `INSTALLATION.md` when you move to another computer.
 
 **Make one** at least once a week: **Backup & Restore → Create backup now → Download it**.
 
@@ -175,6 +212,7 @@ Without logging in, you can double-click `tools\backup.bat`; the file is then in
 - **Security:** minutes until the automatic logout.
 - **Backup reminder:** after how many days the dashboard reminds you.
 - **Retail page:** turn the customers' page on or off, and choose whether it shows retail prices.
+- **Expense budget:** a monthly budget for business operating expenses (your withdrawals are not counted). 0 means no budget.
 - **Check data:** compares every quantity, price and item code with its own history. It normally says **Everything
   matches**. If it doesn't, the data was changed outside the system: make a backup, and ask the person who looks after the
   system before you go on.

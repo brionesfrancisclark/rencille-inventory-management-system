@@ -1,5 +1,5 @@
 <?php
-/** Reports (docs/PLAN.md Section 10): one card per report R1-R7. */
+/** Reports (docs/PLAN.md Section 10): one card per report R1-R8. */
 use App\Core\ReportPage;
 ?>
 <div class="row g-3">

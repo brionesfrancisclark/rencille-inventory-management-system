@@ -24,6 +24,12 @@ $groups = [
         ['alerts', 'Alerts', 'bi-exclamation-triangle', 'alerts/index.php', null],
     ],
     'Prices' => [['price-history', 'Price History', 'bi-graph-up-arrow', 'prices/history.php', null]],
+    'Expenses' => [   // update 0003: kept apart from the inventory
+        ['expenses', 'Expenses Overview', 'bi-wallet2', 'expenses/index.php', null],
+        ['expense-add', 'Add Expense', 'bi-plus-circle', 'expenses/create.php', null],
+        ['expense-history', 'Expense History', 'bi-receipt', 'expenses/history.php', null],
+        ['expense-categories', 'Expense Categories', 'bi-bookmarks', 'expenses/categories.php', null],
+    ],
     'Reports' => [['reports', 'Reports', 'bi-file-earmark-bar-graph', 'reports/index.php', null]],
     'System' => [
         ['backup', 'Backup & Restore', 'bi-database-down', 'backup/index.php', null],

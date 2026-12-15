@@ -698,3 +698,80 @@ body.catalog { min-height: 100vh; display: flex; flex-direction: column; }
     .catalog-main { padding: 0; max-width: none; }
     .catalog-card { break-inside: avoid; transform: none !important; }
 }
+
+/* ---- Update 0003: business expenses and cash outflow -------------------------------------------------------- */
+/* The kind of an expense: business operating expense (brand purple) or owner's personal withdrawal (neutral, outlined).
+   Neither reuses the stock status colours (green, amber, red). */
+.badge-kind { font-weight: 600; border: 1px solid currentColor; }
+.badge-kind .bi { margin-right: .15rem; }
+.badge-operating { background: var(--rc-icon-bg); color: var(--rc-accent-text); }
+.badge-withdrawal { background: transparent; color: var(--bs-emphasis-color); border-style: dashed; }
+.badge-void { background: var(--bs-tertiary-bg); color: var(--bs-secondary-color); border: 1px solid var(--bs-border-color); text-transform: uppercase; letter-spacing: .04em; }
+.expense-void td, .expense-void .item-link { color: var(--bs-secondary-color); }
+.expense-void del { text-decoration-thickness: 1px; }
+.stat-void .stat-value { color: var(--bs-secondary-color); }
+.cash-note { overflow-wrap: anywhere; }
+/* tiles that open the matching history list */
+a.stat-link { color: inherit; text-decoration: none; transition: border-color .15s ease; }
+a.stat-link:hover { border-color: var(--rc-purple-300); }
+a.stat-link:focus-visible { outline: 2px solid var(--rc-accent-text); outline-offset: 2px; }
+.table-amount { color: inherit; text-decoration: none; }
+.table-amount:hover, .table-amount:focus-visible { color: var(--rc-accent-text); text-decoration: underline; }
+.period-links { display: flex; flex-wrap: wrap; gap: .4rem; }
+/* expense form */
+.method-choices { display: flex; flex-wrap: wrap; gap: .25rem .5rem; }
+.method-choices .form-check-inline { margin-right: .5rem; }
+.receipt-preview-box { display: flex; justify-content: center; }
+.receipt-preview-box a { display: inline-block; border-radius: .75rem; }
+.receipt-preview-box a:focus-visible { outline: 2px solid var(--rc-accent-text); outline-offset: 2px; }
+.receipt-preview {
+    display: block; max-width: 100%; width: auto; height: auto; max-height: 22rem; object-fit: contain;
+    border-radius: .75rem; border: 1px solid var(--bs-border-color); background: var(--bs-tertiary-bg);
+}
+.receipt-preview.is-placeholder { width: 8.5rem; height: 8.5rem; padding: 12%; }
+/* expense page: change history */
+.expense-change { padding: .55rem 0; border-bottom: 1px solid var(--bs-border-color); overflow-wrap: anywhere; }
+.expense-change:last-child { border-bottom: 0; padding-bottom: 0; }
+.expense-change:first-child { padding-top: 0; }
+.expense-change-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem .5rem; }
+.expense-change-head .bi { color: var(--rc-accent-text); }
+.expense-change-head .cell-note { display: inline; }
+/* expense categories: rename and delete open in place (<details>, no JavaScript) */
+.category-tools { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: .15rem; }
+.inline-edit > summary { list-style: none; cursor: pointer; }
+.inline-edit > summary::-webkit-details-marker { display: none; }
+.inline-edit[open] > summary { background: var(--bs-tertiary-bg); }
+.inline-edit-form { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem; margin-top: .35rem; min-width: 14rem; text-align: left; }
+.inline-edit-form .form-control { flex: 1 1 10rem; min-width: 0; }
+/* shares of the business expenses: one bar per category, in the brand colour, the percentage beside it as text */
+.share-col { width: 34%; min-width: 9rem; }
+.share-cell { display: flex; align-items: center; gap: .5rem; }
+.share-pct { flex: 0 0 3rem; text-align: right; font-variant-numeric: tabular-nums; }
+.share-bar {
+    -webkit-appearance: none; appearance: none; flex: 1 1 auto; display: block; width: 100%; height: .55rem;
+    border: 0; border-radius: 999px; overflow: hidden; background: var(--bs-tertiary-bg); color: var(--rc-purple);
+}
+.share-bar::-webkit-progress-bar { background: var(--bs-tertiary-bg); border-radius: 999px; }
+.share-bar::-webkit-progress-value { background: var(--rc-purple); border-radius: 999px; }
+.share-bar::-moz-progress-bar { background: var(--rc-purple); border-radius: 999px; }
+.budget-bar { margin-top: .45rem; }
+.budget-bar.is-over { color: var(--rc-red); }
+.budget-bar.is-over::-webkit-progress-value { background: var(--rc-red); }
+.budget-bar.is-over::-moz-progress-bar { background: var(--rc-red); }
+.latest-expenses .list-group-item { background: transparent; overflow-wrap: anywhere; }
+@media (max-width: 575.98px) {
+    .share-col { min-width: 6.5rem; }
+    .share-pct { flex-basis: 2.4rem; }
+}
+@media print {
+    .expense-form, .period-links, .cash-note .bi, .category-tools { display: none !important; }
+    .expense-table { font-size: .72rem; }
+    .expense-table .cell-note { font-size: .64rem; }
+    .expense-table > :not(caption) > * > * { padding: .25rem .3rem; }
+    .expense-table .item-link { color: #000 !important; text-decoration: none; }
+    .expense-table tr { break-inside: avoid; }
+    .table-responsive:has(> .expense-table) { overflow: visible; }
+    .badge-kind, .badge-void { border: 0; padding: 0; background: none !important; color: #000 !important; font-size: inherit; }
+    .share-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .receipt-preview { max-height: 12cm; }
+}

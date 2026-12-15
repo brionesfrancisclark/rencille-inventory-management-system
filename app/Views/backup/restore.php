@@ -5,7 +5,8 @@
  * restored, or null), $errors.
  */
 $compare = ['inventory_items' => 'Items', 'stock_movements' => 'Stock movements', 'price_history' => 'Price changes',
-    'subcategories' => 'Subcategories', 'phone_models' => 'Phone models', 'item_compatibility' => 'Compatible models'];
+    'subcategories' => 'Subcategories', 'phone_models' => 'Phone models', 'item_compatibility' => 'Compatible models',
+    'expenses' => 'Expenses'];   // update 0003; a backup made before it holds none
 ?>
 <div class="card confirm-card">
     <div class="card-body">
@@ -30,7 +31,7 @@ $compare = ['inventory_items' => 'Items', 'stock_movements' => 'Stock movements'
             <div class="alert alert-danger" role="note">
                 <strong><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> This replaces ALL current data.</strong>
                 <ul class="mb-0 mt-1">
-                    <li>Everything entered after <?= e(when($info['made'])) ?> disappears: items, stock, prices and settings.</li>
+                    <li>Everything entered after <?= e(when($info['made'])) ?> disappears: items, stock, prices, expenses and settings.</li>
                     <li>The current data is saved first as a safety backup, so you can go back to it.</li>
                     <li>Item codes used since then stay reserved and are never given to another item.</li>
                     <li>You are logged out. The user name and password of the backup's time apply again.</li>

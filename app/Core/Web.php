@@ -131,8 +131,9 @@ final class Web
             error_log('RENCILLE: database not reachable: ' . $e->getMessage());
             self::errorPage(503, 'errors/database', ['title' => 'Database not running']);
         }
-        if ($e instanceof \PDOException && (int) ($e->errorInfo[1] ?? 0) === 1054 && self::databaseIsOlder()) {
-            // Unknown column: newer system files on a database that tools\setup.bat has not updated yet (e.g. update 0002).
+        if ($e instanceof \PDOException && in_array((int) ($e->errorInfo[1] ?? 0), [1054, 1146], true) && self::databaseIsOlder()) {
+            // Unknown column or table: newer system files on a database that tools\setup.bat has not updated yet (e.g. update
+            // 0002's picture columns, update 0003's expense tables).
             error_log('RENCILLE: the database needs an update (run tools\\setup.bat): ' . $e->getMessage());
             self::errorPage(503, 'errors/update-needed', ['title' => 'Update needed']);
         }

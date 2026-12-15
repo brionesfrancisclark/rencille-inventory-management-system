@@ -76,8 +76,9 @@ Before you turn off the computer, press **Stop** next to MySQL and wait until it
 2. On the new computer: do steps 1 to 3 above. Any administrator will do; it is replaced in the next step.
 3. On the new computer: **Backup & Restore → Restore from a file**, choose the backup, type `RESTORE`.
 4. Log in with the **old** computer's username and password. Check the data (**Settings → Check data**).
-5. **Uploaded item pictures are not inside the backup file.** Copy the folder `storage\item-images` from the old computer
-   to the same place on the new one (`C:\xampp\htdocs\rencille\storage\item-images`). Pictures from an image address
+5. **Uploaded item pictures and expense receipts are not inside the backup file.** Copy the folders
+   `storage\item-images` and `storage\receipts` from the old computer to the same place on the new one
+   (`C:\xampp\htdocs\rencille\storage\item-images` and `...\storage\receipts`). Pictures from an image address
    need no copying.
 
 Do not copy `app\config.php` or the database files themselves: every computer has its own passwords.
@@ -89,8 +90,11 @@ Do not copy `app\config.php` or the database files themselves: every computer ha
    `app\config.php`, backups and database are not in the ZIP, so they stay.
 3. Double-click `tools\setup.bat`. It updates the database if necessary and checks it. When items exist, it makes a
    backup first. Version 0002 (item pictures) only adds two empty picture columns to the items table: every item,
-   movement, price and cost record stays as it is. Until setup has run, pages that need the new columns show "Update
-   needed" with this instruction.
+   movement, price and cost record stays as it is. Version 0003 (expenses and cash outflow) only adds three new expense
+   tables and the ten starting expense categories; nothing that exists is changed. Until setup has run, pages that need
+   the new columns or tables show "Update needed" with this instruction.
+4. Restoring a backup made **before** version 0003 brings back its data with an empty expense list (as it was then). The
+   safety backup that every restore makes first still holds the expenses of the moment before.
 
 ## If something does not work
 

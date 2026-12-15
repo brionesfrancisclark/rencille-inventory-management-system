@@ -16,9 +16,9 @@ if (PHP_SAPI !== 'cli' || $argc !== 2) {
 }
 $root = dirname(__DIR__);
 $zip = $argv[1];
-$folders = ['alerts', 'app', 'assets', 'backup', 'catalog', 'categories', 'compatibility', 'database', 'items', 'prices', 'reports', 'settings', 'stock', 'tools'];
+$folders = ['alerts', 'app', 'assets', 'backup', 'catalog', 'categories', 'compatibility', 'database', 'expenses', 'items', 'prices', 'reports', 'settings', 'stock', 'tools'];
 $single = ['.htaccess', 'index.php', 'login.php', 'logout.php', 'setup.php', 'theme.php', 'docs/.htaccess', 'docs/INSTALLATION.md', 'docs/USER-GUIDE.md', 'storage/.htaccess'];
-foreach (['backups', 'item-images', 'logs', 'sessions', 'test-db'] as $s) {
+foreach (['backups', 'item-images', 'logs', 'receipts', 'sessions', 'test-db'] as $s) {
     array_push($single, "storage/$s/.htaccess", "storage/$s/.gitkeep");
 }
 $types = '/(^|\/)(\.htaccess|\.gitkeep|LICENSE[^\/]*)$|\.(php|css|js|svg|png|ico|woff2?|sql|bat)$|^docs\/[A-Z-]+\.md$/';
