@@ -775,3 +775,39 @@ a.stat-link:focus-visible { outline: 2px solid var(--rc-accent-text); outline-of
     .share-bar { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
     .receipt-preview { max-height: 12cm; }
 }
+
+/* ---- Retail page: Stock Out for the logged-in owner (staff mode) ------------------------------------------------ */
+.catalog-staff { background: #1a1325; border-bottom: 1px solid var(--rc-purple-700); color: #e4ddf3; }
+.catalog-staff-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem;
+    max-width: 1320px; margin: 0 auto; padding: .55rem 1.5rem; font-size: .88rem;
+}
+.catalog-staff-bar .bi { color: var(--rc-purple-300); }
+.catalog-staff-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+.catalog-staff-return { margin-top: .35rem; }
+.catalog-staff-return .btn-link { font-size: .78rem; color: var(--bs-secondary-color); text-decoration: none; padding: 0; }
+/* on each card: above the card's stretched link, so the button can be pressed */
+.catalog-stock {
+    position: relative; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .4rem;
+    margin-top: .65rem; padding-top: .6rem; border-top: 1px dashed var(--rc-purple-300);
+}
+.catalog-stock-figures { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; font-size: .85rem; min-width: 0; }
+.catalog-stock-lg { margin: 0 0 1rem; padding: .75rem 1rem; border: 1px dashed var(--rc-purple-300); border-radius: .6rem; background: var(--rc-icon-bg); }
+.catalog-stock-lg .catalog-stock-figures { font-size: .95rem; }
+/* the Stock Out form and its confirmation */
+.retail-out-head { display: flex; align-items: flex-start; gap: .85rem; }
+.retail-out-head .item-thumb { width: 4rem; height: 4rem; }
+.retail-out-text { min-width: 0; overflow-wrap: anywhere; }
+.retail-out-name { font-size: 1.15rem; font-weight: 700; margin: 0 0 .15rem; }
+.retail-out-reasons { display: flex; flex-wrap: wrap; gap: .35rem 1.5rem; }
+.retail-out-after { margin-top: .35rem; font-size: .9rem; color: var(--bs-secondary-color); }
+.retail-out-after output { font-weight: 700; color: var(--bs-body-color); }
+.catalog-main .flash-stack { margin-bottom: 1rem; }
+@media (max-width: 575.98px) {
+    .catalog-staff-bar { padding: .5rem .75rem; }
+    .catalog-stock { flex-direction: column; align-items: stretch; }
+    .catalog-stock .btn { width: 100%; }
+}
+@media print {
+    .catalog-staff, .catalog-stock, .catalog-staff-return { display: none !important; }
+}

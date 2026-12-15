@@ -2,7 +2,8 @@
 /**
  * Retail page, the list (client-facing): search, main category, sort, one card per active item, pages.
  * Expects: $f (CatalogService::filters), $r (CatalogService::search: rows with only CatalogService::RETAIL_FIELDS, pager),
- * $cats, $prices (are retail prices shown), $shop.
+ * $cats, $prices (are retail prices shown), $shop; $staff (the logged-in owner in staff mode) and $onHand
+ * (RetailStockService::onHand: code and stock on hand of the listed items, empty unless $staff).
  */
 use App\Services\CatalogService;
 
@@ -73,7 +74,7 @@ $sorts = $prices ? CatalogService::SORTS : array_intersect_key(CatalogService::S
     <ul class="catalog-grid list-unstyled mb-3">
         <?php foreach ($r['rows'] as $i): ?>
             <?php [$availLabel, $availClass] = CatalogService::AVAILABILITY[$i['availability']]; ?>
-            <li class="card catalog-card">
+            <li class="card catalog-card" id="item-<?= e($i['id']) ?>">
                 <div class="catalog-card-img"><?= item_image($i, 'catalog-thumb', 'catalog') ?></div>
                 <div class="card-body">
                     <div class="catalog-cat"><?= e($i['category_name']) ?> › <?= e($i['subcategory_name']) ?></div>
@@ -87,6 +88,9 @@ $sorts = $prices ? CatalogService::SORTS : array_intersect_key(CatalogService::S
                             <span class="catalog-price"><?= e(peso($i['retail_price'])) ?></span>
                         <?php endif; ?>
                     </div>
+                    <?php if ($staff ?? false): ?>
+                        <?= App\Core\View::partial('catalog-stock', ['id' => $i['id'], 's' => $onHand[$i['id']] ?? null, 'large' => false]) ?>
+                    <?php endif; ?>
                 </div>
             </li>
         <?php endforeach; ?>

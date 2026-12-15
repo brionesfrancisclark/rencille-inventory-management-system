@@ -1,6 +1,7 @@
 <?php
 /**
- * Retail page, one item (client-facing). Expects: $item (CatalogService::find: only CatalogService::RETAIL_FIELDS), $shop.
+ * Retail page, one item (client-facing). Expects: $item (CatalogService::find: only CatalogService::RETAIL_FIELDS), $shop;
+ * $staff (the logged-in owner in staff mode) and $onHand (RetailStockService::onHand of this item, empty unless $staff).
  */
 use App\Services\CatalogService;
 
@@ -13,7 +14,7 @@ use App\Services\CatalogService;
     </ol>
 </nav>
 
-<article class="card catalog-item mb-3" aria-labelledby="item-title">
+<article class="card catalog-item mb-3" aria-labelledby="item-title" id="item-<?= e($item['id']) ?>">
     <div class="card-body">
         <div class="row g-4">
             <div class="col-12 col-md-5 col-lg-4">
@@ -28,6 +29,9 @@ use App\Services\CatalogService;
                         <span class="catalog-price catalog-price-lg"><?= e(peso($item['retail_price'])) ?> <span class="cell-note d-inline">per <?= e($item['unit']) ?></span></span>
                     <?php endif; ?>
                 </div>
+                <?php if ($staff ?? false): ?>
+                    <?= App\Core\View::partial('catalog-stock', ['id' => $item['id'], 's' => $onHand[$item['id']] ?? null, 'large' => true]) ?>
+                <?php endif; ?>
                 <dl class="detail-list mb-3">
                     <dt>Brand</dt><dd><?= $item['brand'] !== null ? e($item['brand']) : '<span class="text-body-secondary">—</span>' ?></dd>
                     <dt>Model / part no.</dt><dd><?= $item['model_number'] !== null ? e($item['model_number']) : '<span class="text-body-secondary">—</span>' ?></dd>

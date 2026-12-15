@@ -67,12 +67,30 @@ compatibility notes, and in the phone models you registered for a part. Under ea
 **Retail Page** in the menu opens a separate page, in a new tab, that you can show to customers: the parts with their
 picture, description, specifications, compatible phones, whether they are in stock and (if you allow it) the retail price.
 
-- It **never** shows capital prices, profit, total capital, item codes, quantities or history. These are not hidden on
-  the screen: they are simply never sent to that page.
-- It shows only items in use (not archived) and has no buttons that change anything.
+- For customers it **never** shows capital prices, profit, total capital, item codes, quantities or history. These are
+  not hidden on the screen: they are simply never sent to that page.
+- It shows only items in use (not archived). For customers it has no buttons that change anything.
 - **Settings → Retail page:** turn the page off, or hide the retail prices on it.
 - Before you turn the screen towards a customer, close the administrator's tabs or log out, so only the retail page is
   open. Like the whole system, the retail page works only on this computer.
+
+**Stock out from the retail page (staff mode).** While you are logged in, the retail page is in **staff mode**: a purple
+bar says so, and every item also shows its code, the stock on hand and a **Stock Out** button. Customers who are not
+logged in never get these.
+
+1. Press **Stock Out** on the item.
+2. Type the quantity to deduct (at most what is available), choose the reason (**Sold**, **Lost / Missing** or **Used in
+   Repair**), the date and, if you like, remarks. For *Sold* and *Used in Repair* the price charged is pre-filled with the
+   retail price; change it if you charged something else.
+3. Press **Review stock out**, check the figures, then **Confirm stock out**. You come back to the retail page with the new
+   quantity.
+
+It is the same stock out as in the main inventory: there is only one stock quantity, so the item page, Movement History,
+the reports and the low-stock alerts show the new figure at once. *Lost / Missing* is recorded as "Lost": it is not a sale
+and is not counted in the parts profit. The retail page never shows capital prices or profit, not even in staff mode.
+
+**Customer view** (in the purple bar) hides the staff figures and buttons while you stay logged in; a small **Staff mode**
+link at the bottom of the page brings them back. Logging out is still the safest before a customer uses the screen.
 
 ## Stock in: a delivery arrives
 
@@ -94,7 +112,8 @@ Enter a delivery **before** the sales that follow it: the average follows the or
    order number in **Reference**.
 4. Press **Review stock out**, check the figures, then **Confirm stock out**.
 
-The system never lets the stock go below zero. If you click twice by accident, it is recorded only once.
+The system never lets the stock go below zero. If you click twice by accident, it is recorded only once. You can also
+stock out straight from the retail page (see [The retail page for customers](#the-retail-page-for-customers)).
 
 ## Correcting the count
 

@@ -37,7 +37,7 @@ owner's review.
 | `docs\` | installation, user guide, plan, database design, test record, screenshots | no |
 | `assets\` | stylesheets, scripts, icons, logo (Bootstrap 5.3.9 and Bootstrap Icons 1.13.2 stored here, no internet needed) | yes |
 | `expenses\` | business expenses and cash outflow (owner's withdrawals kept apart); receipts sent to the logged-in owner only | yes, with login |
-| `catalog\` | the retail page for customers: pictures, descriptions, availability and retail prices, never capital prices or profit | yes, without login |
+| `catalog\` | the retail page for customers: pictures, descriptions, availability and retail prices, never capital prices or profit; for the logged-in owner also stock on hand and Stock Out (`catalog\stock-out.php` needs the login) | yes, without login (Stock Out: with login) |
 
 The whole system is reachable only from this computer (`Require local`).
 
